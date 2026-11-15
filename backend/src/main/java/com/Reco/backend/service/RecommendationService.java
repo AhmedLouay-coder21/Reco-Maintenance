@@ -33,6 +33,7 @@ public class RecommendationService {
     private final ReviewRepository reviewRepository;
     private final RecommendationStrategyFactory strategyFactory;
     private final OrderItemRepository orderItemRepository;
+    private final AccessControlService accessControlService;
 
     public void trackInteraction(Long userId, @Valid InteractionRequest request) {
 
@@ -84,6 +85,8 @@ public class RecommendationService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        accessControlService.requireSelfOrAdmin(user);
 
         List<RecommendationCache> cached = recommendationCacheRepository
                 .findAllByUser(user);

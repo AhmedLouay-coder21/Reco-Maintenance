@@ -27,6 +27,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AccessControlService accessControlService;
     private final RecommendationCacheRepository recommendationCacheRepository;
     private final NotificationRepository notificationRepository;
     private final CartRepository cartRepository;
@@ -48,6 +49,8 @@ public class UserService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        accessControlService.requireSelfOrAdmin(user);
 
         return toResponse(user);
     }
