@@ -4,6 +4,7 @@ import com.Reco.backend.dto.request.CartItemAddRequest;
 import com.Reco.backend.dto.request.CartItemUpdateRequest;
 import com.Reco.backend.dto.response.CartItemResponse;
 import com.Reco.backend.dto.response.CartResponse;
+import com.Reco.backend.exception.InsufficientStockException;
 import com.Reco.backend.exception.ResourceNotFoundException;
 import com.Reco.backend.model.Cart;
 import com.Reco.backend.model.CartItem;
@@ -59,14 +60,14 @@ public class CartService {
                 .orElse(null);
 
         if (product.getStockQuantity() == 0) {
-            throw new ResourceNotFoundException("Out of stock");
+            throw new InsufficientStockException("Out of stock");
         }
         int newQuantity = request.getQuantity();
         if (cartItem != null) {
             newQuantity += cartItem.getQuantity();
         }
         if (newQuantity > product.getStockQuantity()) {
-            throw new ResourceNotFoundException("Not enough stock");
+            throw new InsufficientStockException("Not enough stock");
         }
         if (cartItem == null) {
             cartItem = CartItem.builder()
@@ -95,11 +96,11 @@ public class CartService {
                 .orElseThrow(() -> new ResourceNotFoundException("Cart item not found"));
 
         if (product.getStockQuantity() == 0) {
-            throw new ResourceNotFoundException("Out of stock");
+            throw new InsufficientStockException("Out of stock");
         }
 
         if (request.getQuantity() > product.getStockQuantity()) {
-            throw new ResourceNotFoundException("no enough stock");
+            throw new InsufficientStockException("Not enough stock");
         }
 
         cartItem.setQuantity(request.getQuantity());
