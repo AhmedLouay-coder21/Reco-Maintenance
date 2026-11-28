@@ -55,6 +55,13 @@ CREATE DATABASE reco_db;
 *(If your local Postgres uses a different username/password than the default `postgres`/`password`, update `backend/src/main/resources/application.properties`)*
 
 ### 2. Backend Setup
+Set the required JWT signing secret (Base64-encoded 256-bit+ key) and optional initial admin password:
+```bash
+export JWT_SECRET=$(openssl rand -base64 32)
+export ADMIN_PASSWORD="your-strong-admin-password"
+```
+> **Security note:** Never commit `JWT_SECRET` or `ADMIN_PASSWORD`. Rotating `JWT_SECRET` immediately invalidates all previously issued JWT access tokens, requiring users to log in again.
+
 Navigate to the backend directory and run the Spring Boot application using the Maven wrapper:
 ```bash
 cd backend
@@ -78,8 +85,9 @@ Instead of running two servers, you can build everything into a single JAR:
 ```bash
 ./mvnw clean package -DskipTests        # Linux/macOS
 mvnw.cmd clean package -DskipTests      # Windows
-java -jar backend/target/*.jar
+java -jar backend/target/*.jar --spring.profiles.active=prod
 ```
+When running with the `prod` profile (`application-prod.properties`), SQL logging is disabled and `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and `CORS_ALLOWED_ORIGINS` must be supplied via environment variables (no fallback credentials are used).
 The application will be available at `http://localhost:8080` with both the frontend and API served from the same port. No separate frontend server needed.
 
 ## Project Structure
