@@ -85,7 +85,7 @@ public class OrderService {
                 .collect(Collectors.toList());
 
         orderItemRepository.saveAll(orderItems);
-        cartItemRepository.deleteAll(cartItems);
+        // MR-13: the cart stays until payment succeeds, so a failed payment can be retried.
 
         notificationService.notifyOrderStatusChange(savedOrder, OrderStatus.PENDING);
 
