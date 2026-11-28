@@ -29,6 +29,7 @@ public class NotificationService {
         String message = switch (status) {
             case PENDING -> "Your order #" + order.getId() + " has been placed and is pending.";
             case COMPLETED -> "Your order #" + order.getId() + " has been completed.";
+            case CANCELLED -> "Your order #" + order.getId() + " has been cancelled because payment was not completed.";
         };
 
         save(order.getUser(), order, message, NotificationType.ORDER_STATUS, status);
