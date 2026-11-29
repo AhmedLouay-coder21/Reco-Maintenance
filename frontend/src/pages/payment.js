@@ -2,7 +2,7 @@ import { api, getUserFirstName, isAuthenticated, isTokenValid } from '../api/aut
 import { renderLayout } from '../layout.js';
 import { Login } from './login.js';
 import { DashboardView } from './dashboard.js';
-import { escapeHtml } from '../utils/html.js';
+import { escapeHtml } from '../utils/escape.js';
 
 const paymentState = {
   cart: null,
