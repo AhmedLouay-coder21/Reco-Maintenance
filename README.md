@@ -73,6 +73,11 @@ npm run dev
 ```
 The frontend will start on `http://localhost:5173`. Open this URL in your browser to experience RECO.
 
+The frontend calls `/api/v1` on its own origin; Vite proxies those requests to the backend on `localhost:8080`, or on the port set in `PORT`. If the backend is on another host, set `VITE_API_URL` before starting the dev server. Both a full base URL and a bare origin are accepted:
+```bash
+VITE_API_URL=http://localhost:8080/api/v1 npm run dev
+```
+
 ### Alternative: Unified JAR (Production)
 Instead of running two servers, you can build everything into a single JAR:
 ```bash
