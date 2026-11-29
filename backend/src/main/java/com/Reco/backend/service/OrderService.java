@@ -8,6 +8,7 @@ import com.Reco.backend.exception.ResourceNotFoundException;
 import com.Reco.backend.model.*;
 import com.Reco.backend.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,9 @@ public class OrderService {
     private final CartService cartService;
     private final NotificationService notificationService;
     private final WaitingListService waitingListService;
+
+    @Value("${app.orders.cancel-after-minutes:30}")
+    private long cancelAfterMinutes;
 
 
     public OrderResponse createOrder() {
@@ -82,7 +86,7 @@ public class OrderService {
                 .collect(Collectors.toList());
 
         orderItemRepository.saveAll(orderItems);
-        cartItemRepository.deleteAll(cartItems);
+        // MR-13: the cart stays until payment succeeds, so a failed payment can be retried.
 
         notificationService.notifyOrderStatusChange(savedOrder, OrderStatus.PENDING);
 
@@ -233,14 +237,14 @@ public class OrderService {
 
     @Scheduled(fixedRate = 60000)
     @Transactional
-    public void autoCompleteOrders() {
+    public void cancelExpiredOrders() {
         List<Order> pending = orderRepository.findByStatusAndCreatedAtBefore(
-                OrderStatus.PENDING, Instant.now().minus(2, ChronoUnit.MINUTES));
+                OrderStatus.PENDING, Instant.now().minus(cancelAfterMinutes, ChronoUnit.MINUTES));
 
         for (Order order : pending) {
-            order.setStatus(OrderStatus.COMPLETED);
+            order.setStatus(OrderStatus.CANCELLED);
             Order updated = orderRepository.save(order);
-            notificationService.notifyOrderStatusChange(updated, OrderStatus.COMPLETED);
+            notificationService.notifyOrderStatusChange(updated, OrderStatus.CANCELLED);
         }
     }
 }
