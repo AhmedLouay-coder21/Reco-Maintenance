@@ -30,7 +30,7 @@ export function Login(e)
     });
 
     loginBox.className =
-        "relative z-10 w-[560px] h-[760px] bg-transparent backdrop-blur-xs mt-50 rounded-lg flex flex-col items-start";
+        "relative z-10 w-full max-w-[560px] md:w-[560px] h-[760px] bg-transparent backdrop-blur-xs mt-50 rounded-lg flex flex-col items-start";
         
 
     const diagonalLine = document.createElement("div");
@@ -54,7 +54,7 @@ export function Login(e)
     wrapper.style.display = "flex";
     wrapper.style.alignItems = "center";
     wrapper.style.justifyContent = "flex-end";
-    wrapper.style.paddingRight = "72px";
+    wrapper.className = "px-4 md:pl-0 md:pr-[72px]";
 
     const title = document.createElement("div");
     title.style.position = "absolute";
@@ -134,7 +134,7 @@ function GenerateLoginForm()
     loginBox.innerHTML = `<div class = "ml-10 mt-10 text-4xl text-(--color-text-dif)"> Welcome back </div>
         <div class = "ml-12 mt-5 text-xl text-(--color-text-dif)"> Login to your account </div>
         <form id = "loginForm">
-            <div id = "entryFields" class=" m-10 flex flex-col w-[150%]">
+            <div id = "entryFields" class="my-10 mx-4 md:m-10 flex flex-col w-auto md:w-[150%]">
                 <div class="mb-6">
                     <input type="email" id="email" class="bg-neutral-secondary-medium border border-(--color-secondary) border-default-medium rounded-lg h-15 text-heading text-sm rounded-base focus:ring-brand focus:border-brand block w-full px-3 py-2.5 shadow-xs placeholder:text-body" placeholder="Email address" required />
                 </div>
@@ -169,7 +169,7 @@ function GenerateSignUpForm()
     signUpBox.innerHTML = `<div class = "ml-10 mt-10 text-4xl text-(--color-text-dif)"> Create new account </div>
         <div class = "ml-12 mt-5 text-xl text-(--color-text-dif)"> Join us now </div>
         <form id="signupForm" m-20>
-            <div id = "entryFields" class=" m-10 flex flex-col w-[150%]">
+            <div id = "entryFields" class="my-10 mx-4 md:m-10 flex flex-col w-auto md:w-[150%]">
                 <div class="mb-6">
                     <input type="text" id="firstName" class="bg-neutral-secondary-medium border border-(--color-secondary) border-default-medium rounded-lg h-15 text-heading text-sm rounded-base focus:ring-brand focus:border-brand block w-full px-3 py-2.5 shadow-xs placeholder:text-body" placeholder="Firstname" required />
                 </div>
