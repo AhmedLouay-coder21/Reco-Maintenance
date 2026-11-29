@@ -2,6 +2,7 @@ import {api, getUserFirstName, getUserRole, isAuthenticated, isTokenValid} from 
 import { showToast } from '../utils/alert.js';
 import { PaymentView } from './payment.js';
 import { confirmDialog } from '../utils/confirm.js';
+import { escapeHtml } from '../utils/escape.js';
 
 const token = () => localStorage.getItem('auth_token');
 
@@ -33,13 +34,13 @@ const tdClass = 'text-[0.78rem] px-4 py-3 border-b border-border/60';
 function loadingMarkup(label) {
     return `
     <div class="flex items-center justify-center gap-2 py-10 text-[0.72rem] tracking-[0.2em] uppercase text-muted">
-      <span>${label}</span>
+      <span>${escapeHtml(label)}</span>
       <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-border border-t-secondary"></span>
     </div>`;
 }
 
 function emptyMarkup(message) {
-    return `<div class="text-center py-10 text-[0.72rem] tracking-[0.2em] uppercase text-muted">${message}</div>`;
+    return `<div class="text-center py-10 text-[0.72rem] tracking-[0.2em] uppercase text-muted">${escapeHtml(message)}</div>`;
 }
 
 
@@ -99,9 +100,9 @@ function AdminShell() {
       </nav>
       <div class="px-5 py-4 border-t border-border">
         <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-line-dim to-secondary flex items-center justify-center font-bebas text-[0.9rem] text-white flex-shrink-0">${initial}</div>
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-line-dim to-secondary flex items-center justify-center font-bebas text-[0.9rem] text-white flex-shrink-0">${escapeHtml(initial)}</div>
           <div class="max-md:hidden">
-            <div class="text-[0.72rem] tracking-[0.1em] text-(--color-white)">${name}</div>
+            <div class="text-[0.72rem] tracking-[0.1em] text-(--color-white)">${escapeHtml(name)}</div>
             <div class="text-[0.6rem] tracking-[0.15em] uppercase text-muted">Admin</div>
           </div>
         </div>
@@ -149,9 +150,9 @@ function CustomerShell() {
       </nav>
       <div class="px-5 py-4 border-t border-border">
         <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-line-dim to-secondary flex items-center justify-center font-bebas text-[0.9rem] text-white flex-shrink-0">${initial}</div>
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-line-dim to-secondary flex items-center justify-center font-bebas text-[0.9rem] text-white flex-shrink-0">${escapeHtml(initial)}</div>
           <div class="max-md:hidden">
-            <div class="text-[0.72rem] tracking-[0.1em] text-(--color-white)">${name}</div>
+            <div class="text-[0.72rem] tracking-[0.1em] text-(--color-white)">${escapeHtml(name)}</div>
             <div class="text-[0.6rem] tracking-[0.15em] uppercase text-muted">Customer</div>
           </div>
         </div>
@@ -196,12 +197,12 @@ function statusPill(s) {
         ADMIN: 'text-line-bright border-secondary/70 bg-secondary/10',
         CUSTOMER: 'text-muted border-border/70 bg-surface',
     };
-    return `<span class="${base} ${map[s] || 'text-muted border-border/70 bg-surface'}">${s}</span>`;
+    return `<span class="${base} ${map[s] || 'text-muted border-border/70 bg-surface'}">${escapeHtml(s)}</span>`;
 }
 
 function fmtMoney(v) {
     const n = typeof v === 'number' ? v : Number(v);
-    return Number.isFinite(n) ? n.toFixed(2) : (v ?? '—');
+    return Number.isFinite(n) ? n.toFixed(2) : escapeHtml(v ?? '—');
 }
 
 function fmtDate(v) {
@@ -334,7 +335,7 @@ async function loadRecentOrders() {
             <tbody>
               ${recentOrders.map(o => `
                 <tr>
-                  <td class="${tdClass} font-bebas text-[0.9rem] tracking-[0.1em] text-line-bright">#${o.id}</td>
+                  <td class="${tdClass} font-bebas text-[0.9rem] tracking-[0.1em] text-line-bright">#${escapeHtml(o.id)}</td>
                   <td class="${tdClass} text-emerald-300">$${fmtMoney(o.totalAmount)}</td>
                   <td class="${tdClass}">${statusPill(o.status)}</td>
                   <td class="${tdClass} text-muted">${fmtDate(o.createdAt)}</td>
@@ -354,15 +355,15 @@ function openProductModal(product) {
       <button class="absolute top-3.5 right-3.5 text-muted text-xl hover:text-line-bright" onclick="document.getElementById('modal-bg').remove()">✕</button>
       <div class="font-bebas text-[1.3rem] tracking-[0.2em] text-line-bright mb-5">${isEdit ? 'Edit Product' : 'New Product'}</div>
       <div class="${formClass}">
-        <div><label class="${labelClass}">Name</label><input class="${inputClass}" id="mp-name" value="${isEdit ? product.name : ''}"></div>
+        <div><label class="${labelClass}">Name</label><input class="${inputClass}" id="mp-name" value="${isEdit ? escapeHtml(product.name) : ''}"></div>
         <div class="${formRowClass}">
-          <div><label class="${labelClass}">Price ($)</label><input class="${inputClass}" id="mp-price" type="number" step="0.01" value="${isEdit ? product.price : ''}"></div>
-          <div><label class="${labelClass}">Stock</label><input class="${inputClass}" id="mp-stock" type="number" value="${isEdit ? product.stockQuantity : ''}"></div>
+          <div><label class="${labelClass}">Price ($)</label><input class="${inputClass}" id="mp-price" type="number" step="0.01" value="${isEdit ? escapeHtml(product.price) : ''}"></div>
+          <div><label class="${labelClass}">Stock</label><input class="${inputClass}" id="mp-stock" type="number" value="${isEdit ? escapeHtml(product.stockQuantity) : ''}"></div>
         </div>
-        <div><label class="${labelClass}">Category ID</label><input class="${inputClass}" id="mp-cat" type="number" value="${isEdit ? product.categoryId : ''}"></div>
-        <div><label class="${labelClass}">Tags (comma-separated)</label><input class="${inputClass}" id="mp-tags" value="${isEdit ? (product.tags || '') : ''}"></div>
-        <div><label class="${labelClass}">Description</label><textarea class="${textareaClass}" id="mp-desc">${isEdit ? (product.description || '') : ''}</textarea></div>
-        <div><label class="${labelClass}">Main Image URL</label><input class="${inputClass}" id="mp-mainImage" value="${isEdit ? (product.mainImageUrl || '') : ''}"></div>
+        <div><label class="${labelClass}">Category ID</label><input class="${inputClass}" id="mp-cat" type="number" value="${isEdit ? escapeHtml(product.categoryId) : ''}"></div>
+        <div><label class="${labelClass}">Tags (comma-separated)</label><input class="${inputClass}" id="mp-tags" value="${isEdit ? escapeHtml(product.tags || '') : ''}"></div>
+        <div><label class="${labelClass}">Description</label><textarea class="${textareaClass}" id="mp-desc">${isEdit ? escapeHtml(product.description || '') : ''}</textarea></div>
+        <div><label class="${labelClass}">Main Image URL</label><input class="${inputClass}" id="mp-mainImage" value="${isEdit ? escapeHtml(product.mainImageUrl || '') : ''}"></div>
       </div>
       <div class="mt-5 flex justify-end gap-2.5">
         <button class="${btnBaseClass} ${btnMdClass}" id="mp-save">${isEdit ? 'Update' : 'Create'}</button>
@@ -408,12 +409,12 @@ async function loadAdminCategories() {
           <tbody>
             ${categories.map(c => `
               <tr>
-                <td class="${tdClass}">#${c.id}</td>
-                <td class="${tdClass}">${c.name}</td>
-                <td class="${tdClass}">${c.description || '—'}</td>
+                <td class="${tdClass}">#${escapeHtml(c.id)}</td>
+                <td class="${tdClass}">${escapeHtml(c.name)}</td>
+                <td class="${tdClass}">${escapeHtml(c.description || '—')}</td>
                 <td class="${tdClass}">
-                  <button class="${btnBaseClass} ${btnSmClass}" data-edit-cat="${c.id}" data-cat='${JSON.stringify(c)}'>Edit</button>
-                  <button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-del-cat="${c.id}">Del</button>
+                  <button class="${btnBaseClass} ${btnSmClass}" data-edit-cat="${escapeHtml(c.id)}" data-cat='${escapeHtml(JSON.stringify(c))}'>Edit</button>
+                  <button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-del-cat="${escapeHtml(c.id)}">Del</button>
                 </td>
               </tr>`).join('')}
           </tbody>
@@ -447,8 +448,8 @@ function openCatModal(cat) {
       <button class="absolute top-3.5 right-3.5 text-muted text-xl hover:text-line-bright" onclick="document.getElementById('modal-bg').remove()">✕</button>
       <div class="font-bebas text-[1.3rem] tracking-[0.2em] text-line-bright mb-5">${isEdit ? 'Edit Category' : 'New Category'}</div>
       <div class="${formClass}">
-        <div><label class="${labelClass}">Name</label><input class="${inputClass}" id="mc-name" value="${isEdit ? cat.name : ''}"></div>
-        <div><label class="${labelClass}">Description</label><textarea class="${textareaClass}" id="mc-desc">${isEdit ? (cat.description || '') : ''}</textarea></div>
+        <div><label class="${labelClass}">Name</label><input class="${inputClass}" id="mc-name" value="${isEdit ? escapeHtml(cat.name) : ''}"></div>
+        <div><label class="${labelClass}">Description</label><textarea class="${textareaClass}" id="mc-desc">${isEdit ? escapeHtml(cat.description || '') : ''}</textarea></div>
       </div>
       <div class="mt-5 flex justify-end gap-2.5">
         <button class="${btnBaseClass} ${btnMdClass}" id="mc-save">${isEdit ? 'Update' : 'Create'}</button>
@@ -485,13 +486,13 @@ async function loadAdminUsers() {
           <tbody>
             ${users.map(u => `
               <tr>
-                <td class="${tdClass}">#${u.id}</td>
-                <td class="${tdClass}">${u.username}</td>
-                <td class="${tdClass}">${u.email}</td>
+                <td class="${tdClass}">#${escapeHtml(u.id)}</td>
+                <td class="${tdClass}">${escapeHtml(u.username)}</td>
+                <td class="${tdClass}">${escapeHtml(u.email)}</td>
                 <td class="${tdClass}">${statusPill(u.role)}</td>
                 <td class="${tdClass}">${new Date(u.createdAt).toLocaleDateString()}</td>
                 <td class="${tdClass}">
-                  <button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-del-user="${u.id}">Delete</button>
+                  <button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-del-user="${escapeHtml(u.id)}">Delete</button>
                 </td>
               </tr>`).join('')}
           </tbody>
@@ -532,12 +533,12 @@ async function loadAdminCache() {
           <tbody>
             ${cache.cacheEntries.map(c => `
               <tr>
-                <td class="${tdClass}">#${c.cacheId}</td>
-                <td class="${tdClass}">${c.userId}</td>
-                <td class="${tdClass}">${c.productCount}</td>
+                <td class="${tdClass}">#${escapeHtml(c.cacheId)}</td>
+                <td class="${tdClass}">${escapeHtml(c.userId)}</td>
+                <td class="${tdClass}">${escapeHtml(c.productCount)}</td>
                 <td class="${tdClass}">${new Date(c.cachedAt).toLocaleString()}</td>
                 <td class="${tdClass}">${new Date(c.expiresAt).toLocaleString()}</td>
-                <td class="${tdClass}"><button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-del-cache="${c.cacheId}">Delete</button></td>
+                <td class="${tdClass}"><button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-del-cache="${escapeHtml(c.cacheId)}">Delete</button></td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -591,12 +592,12 @@ function renderProductGrid(products, container) {
     }
     grid.innerHTML = products.map(p => `
     <div class="border border-border bg-surface2 p-4 transition-colors hover:border-secondary/40">
-      <div class="font-bebas text-[1rem] tracking-[0.1em] mb-1">${p.name}</div>
-      <div class="text-line-bright text-[0.88rem] font-semibold">$${p.price}</div>
+      <div class="font-bebas text-[1rem] tracking-[0.1em] mb-1">${escapeHtml(p.name)}</div>
+      <div class="text-line-bright text-[0.88rem] font-semibold">$${escapeHtml(p.price)}</div>
       <div class="text-[0.65rem] text-muted tracking-[0.1em] mt-1"><span class="text-secondary text-[0.75rem]">${stars(p.avgRating)}</span> ${(p.avgRating || 0).toFixed(1)}</div>
       <div class="flex gap-2 mt-3">
-        <button class="${btnBaseClass} ${btnSmClass}" data-add-cart="${p.id}">+ Add to Cart</button>
-        <button class="${btnBaseClass} ${btnSmClass}" data-view-product="${p.id}">View</button>
+        <button class="${btnBaseClass} ${btnSmClass}" data-add-cart="${escapeHtml(p.id)}">+ Add to Cart</button>
+        <button class="${btnBaseClass} ${btnSmClass}" data-view-product="${escapeHtml(p.id)}">View</button>
       </div>
     </div>`).join('');
 
@@ -641,17 +642,17 @@ async function openProductDetailModal(productId) {
         openModal(`
       <div class="relative w-[min(600px,95vw)] max-h-[90vh] overflow-y-auto border border-border bg-surface2 p-7">
         <button class="absolute top-3.5 right-3.5 text-muted text-xl hover:text-line-bright" onclick="document.getElementById('modal-bg').remove()">✕</button>
-        <div class="font-bebas text-[1.3rem] tracking-[0.2em] text-line-bright mb-5">${prod.name}</div>
+        <div class="font-bebas text-[1.3rem] tracking-[0.2em] text-line-bright mb-5">${escapeHtml(prod.name)}</div>
         <div class="flex justify-between items-start mb-4">
           <div>
-            <div class="text-[1.4rem] font-semibold text-line-bright">$${prod.price}</div>
-            <div class="text-[0.72rem] text-muted tracking-widest mt-1">Stock: ${prod.stockQuantity} · Cat: #${prod.categoryId}</div>
+            <div class="text-[1.4rem] font-semibold text-line-bright">$${escapeHtml(prod.price)}</div>
+            <div class="text-[0.72rem] text-muted tracking-widest mt-1">Stock: ${escapeHtml(prod.stockQuantity)} · Cat: #${escapeHtml(prod.categoryId)}</div>
             <div class="text-secondary text-[0.75rem] mt-1.5">${stars(prod.avgRating)} <span class="text-muted text-[0.7rem]">${(prod.avgRating || 0).toFixed(1)} avg</span></div>
           </div>
-          <button class="${btnBaseClass} ${btnMdClass}" id="modal-add-cart" data-pid="${prod.id}">+ Add to Cart</button>
+          <button class="${btnBaseClass} ${btnMdClass}" id="modal-add-cart" data-pid="${escapeHtml(prod.id)}">+ Add to Cart</button>
         </div>
-        <div class="text-[0.78rem] text-muted mb-4 leading-relaxed">${prod.description || ''}</div>
-        ${prod.tags ? `<div class="text-[0.65rem] tracking-widest text-secondary mb-4">${prod.tags}</div>` : ''}
+        <div class="text-[0.78rem] text-muted mb-4 leading-relaxed">${escapeHtml(prod.description || '')}</div>
+        ${prod.tags ? `<div class="text-[0.65rem] tracking-widest text-secondary mb-4">${escapeHtml(prod.tags)}</div>` : ''}
 
         ${revs ? `
           <div class="mb-4">
@@ -659,10 +660,10 @@ async function openProductDetailModal(productId) {
             ${revs.reviews.slice(0, 3).map(r => `
               <div class="border-l-2 border-border py-2 px-3 mb-2">
                 <div class="flex justify-between">
-                  <span class="text-[0.7rem] tracking-widest">${r.username}</span>
+                  <span class="text-[0.7rem] tracking-widest">${escapeHtml(r.username)}</span>
                   <span class="text-secondary text-[0.75rem]">${stars(r.rating)}</span>
                 </div>
-                <div class="text-[0.75rem] text-muted mt-1">${r.comment || ''}</div>
+                <div class="text-[0.75rem] text-muted mt-1">${escapeHtml(r.comment || '')}</div>
               </div>`).join('')}
           </div>` : ''}
 
@@ -677,7 +678,7 @@ async function openProductDetailModal(productId) {
               <input type="hidden" id="review-rating" value="0">
             </div>
             <div><label class="${labelClass}">Comment</label><textarea class="${textareaClass}" id="review-comment" placeholder="Share your transmission..."></textarea></div>
-            <button class="${btnBaseClass} ${btnMdClass}" id="submit-review" data-pid="${prod.id}">Submit Review</button>
+            <button class="${btnBaseClass} ${btnMdClass}" id="submit-review" data-pid="${escapeHtml(prod.id)}">Submit Review</button>
           </div>
         </div>
 
@@ -685,7 +686,7 @@ async function openProductDetailModal(productId) {
           <div class="mt-5">
             <div class="font-bebas text-[1.1rem] tracking-[0.2em] text-line-bright mb-2.5">Similar Objects</div>
             <div class="flex flex-col gap-2">
-              ${sims.map(s => `<div class="flex items-center gap-3 border border-border bg-surface2 p-3 transition-colors hover:border-secondary/40"><div class="font-bebas text-[1.6rem] text-secondary w-[52px] text-center leading-none">${(s.similarityScore * 100).toFixed(0)}%</div><div class="flex-1"><div class="text-[0.82rem] mb-1">${s.name}</div><div class="text-line-bright text-[0.8rem]">$${s.price}</div></div></div>`).join('')}
+              ${sims.map(s => `<div class="flex items-center gap-3 border border-border bg-surface2 p-3 transition-colors hover:border-secondary/40"><div class="font-bebas text-[1.6rem] text-secondary w-[52px] text-center leading-none">${(s.similarityScore * 100).toFixed(0)}%</div><div class="flex-1"><div class="text-[0.82rem] mb-1">${escapeHtml(s.name)}</div><div class="text-line-bright text-[0.8rem]">$${escapeHtml(s.price)}</div></div></div>`).join('')}
             </div>
           </div>` : ''}
       </div>`);
@@ -757,12 +758,12 @@ async function loadRecs() {
         <div class="flex flex-col gap-2.5 mb-7">
           ${d.recommendations.map(r => `
             <div class="flex items-center gap-3 border border-border bg-surface2 p-3 transition-colors hover:border-secondary/40">
-              <div class="font-bebas text-[1.6rem] text-secondary w-[52px] text-center leading-none">${(r.recommendationScore).toFixed(0)}%</div>
+              <div class="font-bebas text-[1.6rem] text-secondary w-[52px] text-center leading-none">${escapeHtml((r.recommendationScore).toFixed(0))}%</div>
               <div class="flex-1">
-                <div class="text-[0.82rem] mb-1">${r.name}</div>
-                <div class="text-line-bright text-[0.8rem]">$${r.price} · <span class="text-secondary text-[0.7rem]">${stars(r.avgRating)}</span></div>
+                <div class="text-[0.82rem] mb-1">${escapeHtml(r.name)}</div>
+                <div class="text-line-bright text-[0.8rem]">$${escapeHtml(r.price)} · <span class="text-secondary text-[0.7rem]">${stars(r.avgRating)}</span></div>
               </div>
-              <button class="${btnBaseClass} ${btnSmClass}" data-add-cart="${r.productId}">+ Cart</button>
+              <button class="${btnBaseClass} ${btnSmClass}" data-add-cart="${escapeHtml(r.productId)}">+ Cart</button>
             </div>`).join('')}
         </div>`;
         }
@@ -773,12 +774,12 @@ async function loadRecs() {
         <div class="flex flex-col gap-2.5">
           ${popular.value.recommendations.map(r => `
             <div class="flex items-center gap-3 border border-border bg-surface2 p-3 transition-colors hover:border-secondary/40">
-              <div class="font-bebas text-[1.6rem] text-secondary w-[52px] text-center leading-none">#${r.rank}</div>
+              <div class="font-bebas text-[1.6rem] text-secondary w-[52px] text-center leading-none">#${escapeHtml(r.rank)}</div>
               <div class="flex-1">
-                <div class="text-[0.82rem] mb-1">${r.name}</div>
-                <div class="text-line-bright text-[0.8rem]">$${r.price} · Pop: ${r.popularityScore?.toFixed(1)}%</div>
+                <div class="text-[0.82rem] mb-1">${escapeHtml(r.name)}</div>
+                <div class="text-line-bright text-[0.8rem]">$${escapeHtml(r.price)} · Pop: ${escapeHtml(r.popularityScore?.toFixed(1))}%</div>
               </div>
-              <button class="${btnBaseClass} ${btnSmClass}" data-add-cart="${r.productId}">+ Cart</button>
+              <button class="${btnBaseClass} ${btnSmClass}" data-add-cart="${escapeHtml(r.productId)}">+ Cart</button>
             </div>`).join('')}
         </div>`;
         }
@@ -836,15 +837,15 @@ async function loadCart() {
       </div>
       <div id="cart-items">
         ${items.map(item => `
-          <div class="flex items-center justify-between gap-3 py-3 border-b border-border" data-cart-item="${item.productId}">
-            <div class="text-[0.82rem] flex-1">${item.productName}</div>
+          <div class="flex items-center justify-between gap-3 py-3 border-b border-border" data-cart-item="${escapeHtml(item.productId)}">
+            <div class="text-[0.82rem] flex-1">${escapeHtml(item.productName)}</div>
             <div class="flex items-center gap-2">
-              <button class="w-7 h-7 bg-surface border border-border text-(--color-white) text-sm flex items-center justify-center transition-all hover:border-secondary hover:text-line-bright" data-qty-down="${item.productId}" data-current="${item.quantity}">−</button>
-              <span class="text-[0.8rem] min-w-[24px] text-center">${item.quantity}</span>
-              <button class="w-7 h-7 bg-surface border border-border text-(--color-white) text-sm flex items-center justify-center transition-all hover:border-secondary hover:text-line-bright" data-qty-up="${item.productId}" data-current="${item.quantity}">+</button>
+              <button class="w-7 h-7 bg-surface border border-border text-(--color-white) text-sm flex items-center justify-center transition-all hover:border-secondary hover:text-line-bright" data-qty-down="${escapeHtml(item.productId)}" data-current="${escapeHtml(item.quantity)}">−</button>
+              <span class="text-[0.8rem] min-w-[24px] text-center">${escapeHtml(item.quantity)}</span>
+              <button class="w-7 h-7 bg-surface border border-border text-(--color-white) text-sm flex items-center justify-center transition-all hover:border-secondary hover:text-line-bright" data-qty-up="${escapeHtml(item.productId)}" data-current="${escapeHtml(item.quantity)}">+</button>
             </div>
             <div class="text-[0.82rem] text-line-bright min-w-[60px] text-right">$${fmtMoney(item.lineTotal)}</div>
-            <button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-remove-item="${item.productId}">✕</button>
+            <button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-remove-item="${escapeHtml(item.productId)}">✕</button>
           </div>`).join('')}
       </div>
       <div class="border border-border bg-surface2 p-5 mt-5">
@@ -911,7 +912,7 @@ function openCheckout(uid, total) {
             <option value="CREDIT_CARD">Credit Card</option>
           </select>
         </div>
-        <div class="flex justify-between font-bebas text-[1.1rem] tracking-[0.1em] text-line-bright mt-2"><span>Total</span><span>$${total}</span></div>
+        <div class="flex justify-between font-bebas text-[1.1rem] tracking-[0.1em] text-line-bright mt-2"><span>Total</span><span>$${escapeHtml(total)}</span></div>
       </div>
       <div class="mt-5 flex justify-end gap-2.5">
         <button class="${btnBaseClass} ${btnMdClass} ${btnSuccessClass}" id="place-order-btn">Place Order</button>
@@ -962,7 +963,7 @@ async function loadCustomerOrders() {
                 <td class="${tdClass}">$${fmtMoney(o.totalAmount)}</td>
                 <td class="${tdClass}">${statusPill(o.status)}</td>
                 <td class="${tdClass}">${fmtDate(o.createdAt)}</td>
-                <td class="${tdClass}"><button class="${btnBaseClass} ${btnSmClass}" data-view-order="${o.id}">View</button></td>
+                <td class="${tdClass}"><button class="${btnBaseClass} ${btnSmClass}" data-view-order="${escapeHtml(o.id)}">View</button></td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -975,13 +976,13 @@ async function loadCustomerOrders() {
                     openModal(`
             <div class="relative w-[min(520px,95vw)] max-h-[90vh] overflow-y-auto border border-border bg-surface2 p-7">
               <button class="absolute top-3.5 right-3.5 text-muted text-xl hover:text-line-bright" onclick="document.getElementById('modal-bg').remove()">✕</button>
-              <div class="font-bebas text-[1.3rem] tracking-[0.2em] text-line-bright mb-5">Order #${order.id}</div>
+              <div class="font-bebas text-[1.3rem] tracking-[0.2em] text-line-bright mb-5">Order #${escapeHtml(order.id)}</div>
               <div class="mb-4">${statusPill(order.status)} · $${fmtMoney(order.totalAmount)} · ${fmtDate(order.createdAt)}</div>
               <div class="${tableWrapClass}">
                 <table class="${tableClass}">
                   <thead><tr><th class="${thClass}">Product</th><th class="${thClass}">Qty</th><th class="${thClass}">Price</th></tr></thead>
                   <tbody>
-                    ${(order.items || []).map(i => `<tr><td class="${tdClass}">${i.productName || i.name || '#' + (i.productId)}</td><td class="${tdClass}">${i.quantity}</td><td class="${tdClass}">$${fmtMoney(i.priceAtPurchase)}</td></tr>`).join('')}
+                    ${(order.items || []).map(i => `<tr><td class="${tdClass}">${escapeHtml(i.productName || i.name || '#' + (i.productId))}</td><td class="${tdClass}">${escapeHtml(i.quantity)}</td><td class="${tdClass}">$${fmtMoney(i.priceAtPurchase)}</td></tr>`).join('')}
                   </tbody>
                 </table>
               </div>
@@ -1018,15 +1019,15 @@ async function loadMyReviews() {
           <tbody>
             ${data.reviews.map(r => `
               <tr>
-                <td class="${tdClass}">${r.productName || '#' + r.productId}</td>
+                <td class="${tdClass}">${escapeHtml(r.productName || '#' + r.productId)}</td>
                 <td class="${tdClass}"><span class="text-secondary text-[0.75rem]">${stars(r.rating)}</span> ${r.rating}/5</td>
-                <td class="${tdClass} max-w-[200px] overflow-hidden text-ellipsis whitespace-nowrap">${r.comment || '—'}</td>
+                <td class="${tdClass} max-w-[200px] overflow-hidden text-ellipsis whitespace-nowrap">${escapeHtml(r.comment || '—')}</td>
                 <td class="${tdClass}">${new Date(r.createdAt).toLocaleDateString()}</td>
                 <td class="${tdClass}">
-                  <button class="${btnBaseClass} ${btnSmClass}" data-edit-review="${r.reviewId}" data-review='${JSON.stringify({
+                  <button class="${btnBaseClass} ${btnSmClass}" data-edit-review="${r.reviewId}" data-review='${escapeHtml(JSON.stringify({
             ...r,
             comment: r.comment || ''
-        })}'>Edit</button>
+        }))}'>Edit</button>
                   <button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-del-review="${r.reviewId}">Delete</button>
                 </td>
               </tr>`).join('')}
@@ -1047,12 +1048,12 @@ async function loadMyReviews() {
                 <div class="flex gap-1.5 mb-1" id="edit-star-picker">
                   ${[1, 2, 3, 4, 5].map(i => `<span data-val="${i}" class="text-[1.3rem] cursor-pointer transition-colors ${i <= rev.rating ? 'text-secondary drop-shadow-[0_0_8px_var(--color-secondary)]' : 'text-muted'}">★</span>`).join('')}
                 </div>
-                <input type="hidden" id="edit-review-rating" value="${rev.rating}">
+                <input type="hidden" id="edit-review-rating" value="${escapeHtml(rev.rating)}">
               </div>
-              <div><label class="${labelClass}">Comment</label><textarea class="${textareaClass}" id="edit-review-comment">${rev.comment}</textarea></div>
+              <div><label class="${labelClass}">Comment</label><textarea class="${textareaClass}" id="edit-review-comment">${escapeHtml(rev.comment)}</textarea></div>
             </div>
             <div class="mt-5 flex justify-end gap-2.5">
-              <button class="${btnBaseClass} ${btnMdClass}" id="save-review-btn" data-rid="${rev.reviewId}">Save</button>
+              <button class="${btnBaseClass} ${btnMdClass}" id="save-review-btn" data-rid="${escapeHtml(rev.reviewId)}">Save</button>
             </div>
           </div>`);
 
@@ -1119,10 +1120,10 @@ async function loadProfile() {
         el.innerHTML = `
       <div class="flex items-center justify-between mb-4"><div class="font-bebas text-[1.1rem] tracking-[0.2em] text-line-bright">My Profile</div></div>
       <div class="${formClass} max-w-[400px]">
-      <div><label class="${labelClass}">First Name</label><input class="${inputClass}" id="p-firstName" value="${user.firstName}"></div>
-      <div><label class="${labelClass}">Last Name</label><input class="${inputClass}" id="p-lastName" value="${user.lastName}"></div>
-        <div><label class="${labelClass}">Username</label><input class="${inputClass}" id="p-username" value="${user.username}"></div>
-        <div><label class="${labelClass}">Email</label><input class="${inputClass}" id="p-email" value="${user.email}"></div>
+      <div><label class="${labelClass}">First Name</label><input class="${inputClass}" id="p-firstName" value="${escapeHtml(user.firstName)}"></div>
+      <div><label class="${labelClass}">Last Name</label><input class="${inputClass}" id="p-lastName" value="${escapeHtml(user.lastName)}"></div>
+        <div><label class="${labelClass}">Username</label><input class="${inputClass}" id="p-username" value="${escapeHtml(user.username)}"></div>
+        <div><label class="${labelClass}">Email</label><input class="${inputClass}" id="p-email" value="${escapeHtml(user.email)}"></div>
         <div class="text-[0.65rem] text-muted tracking-widest">Member since: ${new Date(user.createdAt).toLocaleDateString()}</div>
         <div><button class="${btnBaseClass} ${btnMdClass}" id="save-profile-btn">Save Changes</button></div>
         <hr class="border-border my-2">
@@ -1209,21 +1210,21 @@ async function loadNotifications() {
                 const unreadBadge = n.read ? '' : '<span class="inline-flex items-center px-2 py-0.5 text-[0.55rem] tracking-[0.14em] uppercase border border-secondary/70 text-line-bright bg-secondary/10">New</span>';
 
                 return `
-              <div class="border ${readClass} p-4 transition-colors" data-notification-card="${n.id}">
+              <div class="border ${readClass} p-4 transition-colors" data-notification-card="${escapeHtml(n.id)}">
                 <div class="flex items-start justify-between gap-3">
                   <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap mb-2">
-                      <div class="font-bebas text-[0.95rem] tracking-[0.16em] text-line-bright">${n.type || 'Notification'}</div>
+                      <div class="font-bebas text-[0.95rem] tracking-[0.16em] text-line-bright">${escapeHtml(n.type || 'Notification')}</div>
                       ${unreadBadge}
                       ${statusPill(n.orderStatus || '—')}
                     </div>
-                    <div class="text-[0.82rem] leading-relaxed text-(--color-white)">${n.message}</div>
+                    <div class="text-[0.82rem] leading-relaxed text-(--color-white)">${escapeHtml(n.message)}</div>
                     <div class="text-[0.6rem] tracking-[0.16em] uppercase text-muted mt-2">
-                      ${fmtDate(n.createdAt)}${n.orderId ? ` · Order #${n.orderId}` : ''}
+                      ${fmtDate(n.createdAt)}${n.orderId ? ` · Order #${escapeHtml(n.orderId)}` : ''}
                     </div>
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
-                    ${!n.read ? `<button class="${btnBaseClass} ${btnSmClass}" data-mark-read="${n.id}">Mark Read</button>` : ''}
+                    ${!n.read ? `<button class="${btnBaseClass} ${btnSmClass}" data-mark-read="${escapeHtml(n.id)}">Mark Read</button>` : ''}
                   </div>
                 </div>
               </div>`;
@@ -1349,7 +1350,7 @@ async function loadAdminOrders() {
         <div>
           <div class="flex justify-between mb-1">
             <span class="text-[0.62rem] tracking-[0.15em] uppercase text-muted">${s.label}</span>
-            <span class="text-[0.62rem] tracking-[0.12em] ${s.text}">${s.count} · ${total ? ((s.count / total) * 100).toFixed(0) : 0}%</span>
+            <span class="text-[0.62rem] tracking-[0.12em] ${s.text}">${escapeHtml(s.count)} · ${total ? ((s.count / total) * 100).toFixed(0) : 0}%</span>
           </div>
           <div class="h-[5px] bg-border/30 border border-border/40 overflow-hidden">
             <div class="h-full ${s.color} opacity-70 transition-all duration-700" style="width:${total ? (s.count / total * 100).toFixed(1) : 0}%"></div>
@@ -1375,7 +1376,7 @@ async function loadAdminOrders() {
         <div>
           <div class="flex justify-between mb-1">
             <span class="text-[0.62rem] tracking-[0.15em] uppercase text-muted">${r.label}</span>
-            <span class="text-[0.62rem] tracking-[0.12em] ${r.text}">$${r.val.toFixed(0)}</span>
+            <span class="text-[0.62rem] tracking-[0.12em] ${r.text}">$${escapeHtml(r.val.toFixed(0))}</span>
           </div>
           <div class="h-[5px] bg-border/30 border border-border/40 overflow-hidden">
             <div class="h-full ${r.color} opacity-70 transition-all duration-700" style="width:${(r.val / maxRev * 100).toFixed(1)}%"></div>
@@ -1397,17 +1398,17 @@ async function loadAdminOrders() {
             <tbody>
               ${orders.map(o => `
                 <tr>
-                  <td class="${tdClass} font-bebas text-[0.9rem] tracking-[0.1em] text-line-bright">#${o.id}</td>
+                  <td class="${tdClass} font-bebas text-[0.9rem] tracking-[0.1em] text-line-bright">#${escapeHtml(o.id)}</td>
                   <td class="${tdClass} text-emerald-300">$${fmtMoney(o.totalAmount)}</td>
                   <td class="${tdClass}">${statusPill(o.status)}</td>
                   <td class="${tdClass} text-muted">${fmtDate(o.createdAt)}</td>
                   <td class="${tdClass}">
                     <div class="flex items-center gap-2">
-                      <select class="${selectSmClass} w-auto" data-order-id="${o.id}">
+                      <select class="${selectSmClass} w-auto" data-order-id="${escapeHtml(o.id)}">
                         <option value="PENDING" ${statusKey(o.status) === 'PENDING' ? 'selected' : ''}>Pending</option>
                         <option value="COMPLETED" ${statusKey(o.status) === 'COMPLETED' ? 'selected' : ''}>Completed</option>
                       </select>
-                      <button class="${btnBaseClass} ${btnSmClass}" data-update-order="${o.id}">Set</button>
+                      <button class="${btnBaseClass} ${btnSmClass}" data-update-order="${escapeHtml(o.id)}">Set</button>
                     </div>
                   </td>
                 </tr>`).join('')}
@@ -1528,8 +1529,8 @@ async function loadAdminProducts() {
             ${topClicked.map((p) => `
               <div>
                 <div class="flex justify-between mb-1">
-                  <span class="text-[0.62rem] tracking-[0.12em] uppercase text-muted truncate max-w-[140px]">${p.name}</span>
-                  <span class="text-[0.62rem] text-line-bright ml-2 shrink-0">${p.totalClicks || 0}</span>
+                  <span class="text-[0.62rem] tracking-[0.12em] uppercase text-muted truncate max-w-[140px]">${escapeHtml(p.name)}</span>
+                  <span class="text-[0.62rem] text-line-bright ml-2 shrink-0">${escapeHtml(p.totalClicks || 0)}</span>
                 </div>
                 <div class="h-[4px] bg-border/30 border border-border/40 overflow-hidden">
                   <div class="h-full bg-secondary opacity-70 transition-all duration-700" style="width:${((p.totalClicks || 0) / maxClicks * 100).toFixed(1)}%"></div>
@@ -1544,8 +1545,8 @@ async function loadAdminProducts() {
             ${topCartAdds.map((p) => `
               <div>
                 <div class="flex justify-between mb-1">
-                  <span class="text-[0.62rem] tracking-[0.12em] uppercase text-muted truncate max-w-[140px]">${p.name}</span>
-                  <span class="text-[0.62rem] text-emerald-300 ml-2 shrink-0">${p.totalCartAdds || 0}</span>
+                  <span class="text-[0.62rem] tracking-[0.12em] uppercase text-muted truncate max-w-[140px]">${escapeHtml(p.name)}</span>
+                  <span class="text-[0.62rem] text-emerald-300 ml-2 shrink-0">${escapeHtml(p.totalCartAdds || 0)}</span>
                 </div>
                 <div class="h-[4px] bg-border/30 border border-border/40 overflow-hidden">
                   <div class="h-full bg-emerald-400 opacity-60 transition-all duration-700" style="width:${((p.totalCartAdds || 0) / maxCartAdds * 100).toFixed(1)}%"></div>
@@ -1560,8 +1561,8 @@ async function loadAdminProducts() {
             ${catEntries.map(([cat, count]) => `
               <div>
                 <div class="flex justify-between mb-1">
-                  <span class="text-[0.62rem] tracking-[0.12em] uppercase text-muted">Cat #${cat}</span>
-                  <span class="text-[0.62rem] text-line-bright">${count}</span>
+                  <span class="text-[0.62rem] tracking-[0.12em] uppercase text-muted">Cat #${escapeHtml(cat)}</span>
+                  <span class="text-[0.62rem] text-line-bright">${escapeHtml(count)}</span>
                 </div>
                 <div class="h-[4px] bg-border/30 border border-border/40 overflow-hidden">
                   <div class="h-full bg-violet-400 opacity-60 transition-all duration-700" style="width:${(count / maxCat * 100).toFixed(1)}%"></div>
@@ -1603,23 +1604,23 @@ async function loadAdminProducts() {
                 return `
               <tr>
                 <td class="${tdClass} font-bebas text-[0.85rem] tracking-[0.1em] text-line-bright">#${p.id}</td>
-                <td class="${tdClass}">${p.name}</td>
-                <td class="${tdClass} text-muted">#${p.categoryId}</td>
-                <td class="${tdClass} text-line-bright">$${p.price}</td>
-                <td class="${tdClass} ${stockClass}">${p.stockQuantity ?? '—'}</td>
+                <td class="${tdClass}">${escapeHtml(p.name)}</td>
+                <td class="${tdClass} text-muted">#${escapeHtml(p.categoryId)}</td>
+                <td class="${tdClass} text-line-bright">$${escapeHtml(p.price)}</td>
+                <td class="${tdClass} ${stockClass}">${escapeHtml(p.stockQuantity ?? '—')}</td>
                 <td class="${tdClass}">
                   <span class="text-secondary text-[0.72rem]">${stars(p.avgRating)}</span>
-                  <span class="text-muted text-[0.65rem] ml-1">${(p.avgRating || 0).toFixed(1)}</span>
+                  <span class="text-muted text-[0.65rem] ml-1">${escapeHtml((p.avgRating || 0).toFixed(1))}</span>
                 </td>
-                <td class="${tdClass}">${p.totalClicks ?? 0}</td>
-                <td class="${tdClass}">${p.totalCartAdds ?? 0}</td>
+                <td class="${tdClass}">${escapeHtml(p.totalClicks ?? 0)}</td>
+                <td class="${tdClass}">${escapeHtml(p.totalCartAdds ?? 0)}</td>
                 <td class="${tdClass}">
-                  <span class="font-bebas text-[0.9rem] text-secondary">${(p.popularityScore || 0).toFixed(1)}</span>
+                  <span class="font-bebas text-[0.9rem] text-secondary">${escapeHtml((p.popularityScore || 0).toFixed(1))}</span>
                 </td>
                 <td class="${tdClass}">
                   <div class="flex gap-1.5">
-                    <button class="${btnBaseClass} ${btnSmClass}" data-edit-product="${p.id}" data-product='${JSON.stringify(p)}'>Edit</button>
-                    <button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-del-product="${p.id}">Del</button>
+                    <button class="${btnBaseClass} ${btnSmClass}" data-edit-product="${escapeHtml(p.id)}" data-product='${escapeHtml(JSON.stringify(p))}'>Edit</button>
+                    <button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-del-product="${escapeHtml(p.id)}">Del</button>
                   </div>
                 </td>
               </tr>`;

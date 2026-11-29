@@ -8,6 +8,7 @@ import {
 } from '../components/components.js'
 import { api, isAuthenticated, isTokenValid } from '../api/auth.js'
 import { showToast } from '../utils/alert.js'
+import { escapeHtml } from '../utils/escape.js'
 import { addToCart, bindEvents, fetchCategories, goToProduct, loadCart, productCard, skeletonGrid } from './products.js'
 
 export function HomeView() {
@@ -183,15 +184,6 @@ async function loadTopReviews() {
         Reviews are temporarily unavailable.
       </div>`
   }
-}
-
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;')
 }
 
 async function loadTopProducts() {
