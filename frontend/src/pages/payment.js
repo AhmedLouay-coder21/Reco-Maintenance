@@ -2,10 +2,12 @@ import { api, getUserFirstName, isAuthenticated, isTokenValid } from '../api/aut
 import { renderLayout } from '../layout.js';
 import { Login } from './login.js';
 import { DashboardView } from './dashboard.js';
+import { escapeHtml } from '../utils/html.js';
 
 const paymentState = {
   cart: null,
   loading: false,
+  orderId: null,
 };
 
 function setupNav() {
@@ -146,10 +148,10 @@ function renderSummary() {
   itemsEl.innerHTML = cart.items.map(item => `
     <div class="flex items-center justify-between border border-border bg-surface px-3 py-2">
       <div>
-        <div class="font-josefin text-[0.78rem] tracking-[0.1em] uppercase text-line-bright">${item.productName}</div>
-        <div class="text-[0.62rem] tracking-[0.2em] uppercase text-muted">Qty ${item.quantity}</div>
+        <div class="font-josefin text-[0.78rem] tracking-[0.1em] uppercase text-line-bright">${escapeHtml(item.productName)}</div>
+        <div class="text-[0.62rem] tracking-[0.2em] uppercase text-muted">Qty ${escapeHtml(item.quantity)}</div>
       </div>
-      <div class="font-bebas text-lg text-lavender">$${fmtMoney(item.lineTotal)}</div>
+      <div class="font-bebas text-lg text-lavender">$${escapeHtml(fmtMoney(item.lineTotal))}</div>
     </div>
   `).join('');
 
@@ -209,8 +211,16 @@ function bindPaymentForm() {
     }
 
     try {
-      const order = await api('/orders', { method: 'POST' });
-      const payment = await api(`/orders/${order.id}/payment`, {
+      if (paymentState.orderId == null) {
+        const order = await api('/orders', { method: 'POST' });
+        if (order?.id == null) {
+          throw new Error('Could not create an order.');
+        }
+        paymentState.orderId = order.id;
+      }
+
+      const orderId = paymentState.orderId;
+      const payment = await api(`/orders/${orderId}/payment`, {
         method: 'POST',
         body: JSON.stringify({
           amount: Number(cart.subtotal) || 0,
@@ -220,13 +230,20 @@ function bindPaymentForm() {
       });
 
       // MR-13 fix: style the status line by the actual payment status — FAILED must not render in success style
-      setStatus(`Payment ${payment.status} for order #${order.id}`, payment.status === 'SUCCESS' ? 'success' : 'error');
+      const succeeded = payment.status === 'SUCCESS';
+      setStatus(
+        `Payment ${payment.status} for order #${orderId}${succeeded ? '' : '. You can try again.'}`,
+        succeeded ? 'success' : 'error',
+      );
+      if (succeeded) {
+        paymentState.orderId = null;
+      }
       await loadCart();
     } catch (err) {
       setStatus(err?.message || 'Payment failed', 'error');
     } finally {
       paymentState.loading = false;
-      if (submitBtn) submitBtn.textContent = 'Place Order and Pay';
+      if (submitBtn) submitBtn.textContent = paymentState.orderId == null ? 'Place Order and Pay' : 'Try Again';
     }
   });
 }

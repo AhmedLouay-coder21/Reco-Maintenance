@@ -2,6 +2,7 @@ import { api, getUserFirstName, isAuthenticated, isTokenValid } from '../api/aut
 import { Login } from './login.js';
 import { DashboardView } from './dashboard.js';
 import { showToast } from '../utils/alert.js';
+import { escapeHtml } from '../utils/html.js';
 import { addToCart, bindCartEvents, cartWidget, loadCart } from './products.js';
 const state = {
   productId: null,
@@ -124,7 +125,7 @@ function renderHeroError(message) {
   if (hero) {
     hero.innerHTML = `
       <div class="font-bebas text-5xl tracking-[0.2em] text-line-bright">SIGNAL LOST</div>
-      <div class="text-[0.75rem] tracking-[0.2em] uppercase text-muted">${message}</div>`;
+      <div class="text-[0.75rem] tracking-[0.2em] uppercase text-muted">${escapeHtml(message)}</div>`;
   }
 
   const body = document.getElementById('product-body');
@@ -154,14 +155,14 @@ function renderHero(product) {
 
   hero.innerHTML = `
     <div class="font-bebas text-[clamp(2.8rem,7vw,5rem)] tracking-[0.15em] text-line-bright">
-      ${product.name}
+      ${escapeHtml(product.name)}
     </div>
     <div class="flex flex-wrap items-center gap-4">
-      <div class="text-[0.7rem] tracking-[0.25em] uppercase text-secondary">Cat #${product.categoryId}</div>
-      <div class="text-[0.7rem] tracking-[0.2em] uppercase text-muted">${product.stockQuantity} in stock</div>
+      <div class="text-[0.7rem] tracking-[0.25em] uppercase text-secondary">Cat #${escapeHtml(product.categoryId)}</div>
+      <div class="text-[0.7rem] tracking-[0.2em] uppercase text-muted">${escapeHtml(product.stockQuantity)} in stock</div>
       <div class="flex items-center gap-2 text-[0.7rem] tracking-[0.2em] uppercase text-muted">
         <span class="text-secondary">${renderStars(product.avgRating)}</span>
-        ${(Number(product.avgRating) || 0).toFixed(1)} avg
+        ${escapeHtml((Number(product.avgRating) || 0).toFixed(1))} avg
       </div>
     </div>
   `;
@@ -172,12 +173,12 @@ function renderProduct(product) {
   if (!body) return;
 
   const mainImg = product.mainImageUrl
-    ? `<img src="${product.mainImageUrl}" alt="${product.name}" class="w-full h-full object-cover" loading="lazy">`
+    ? `<img src="${escapeHtml(product.mainImageUrl)}" alt="${escapeHtml(product.name)}" class="w-full h-full object-cover" loading="lazy">`
     : `<div class="flex items-center justify-center h-full font-bebas text-7xl text-border">⬡</div>`;
 
   const gallery = (product.additionalImages || []).map(url => `
-    <button class="border border-border hover:border-secondary transition-colors overflow-hidden" data-gallery-img="${url}">
-      <img src="${url}" class="h-16 w-20 object-cover" loading="lazy">
+    <button class="border border-border hover:border-secondary transition-colors overflow-hidden" data-gallery-img="${escapeHtml(url)}">
+      <img src="${escapeHtml(url)}" class="h-16 w-20 object-cover" loading="lazy">
     </button>`).join('');
 
   body.innerHTML = `
@@ -195,28 +196,33 @@ function renderProduct(product) {
       <div class="border border-border bg-surface p-6 flex flex-col gap-5">
         <div class="flex items-center justify-between">
           <div class="text-[0.65rem] tracking-[0.3em] uppercase text-secondary">Signal Pricing</div>
-          <div class="text-[0.65rem] tracking-[0.3em] uppercase text-muted">${new Date(product.createdAt).toLocaleDateString()}</div>
+          <div class="text-[0.65rem] tracking-[0.3em] uppercase text-muted">${escapeHtml(new Date(product.createdAt).toLocaleDateString())}</div>
         </div>
 
-        <div class="font-bebas text-5xl text-line-bright">$${fmtMoney(product.price)}</div>
-        <p class="text-[0.82rem] text-muted leading-relaxed">${product.description || 'No description supplied for this object yet.'}</p>
+        <div class="font-bebas text-5xl text-line-bright">$${escapeHtml(fmtMoney(product.price))}</div>
+        <p class="text-[0.82rem] text-muted leading-relaxed">${escapeHtml(product.description || 'No description supplied for this object yet.')}</p>
 
         <div class="grid grid-cols-2 gap-3">
           <div class="border border-border bg-main p-4">
             <div class="text-[0.55rem] tracking-[0.2em] uppercase text-muted mb-2">Popularity</div>
-            <div class="font-bebas text-2xl text-secondary">${Number(product.popularityScore || 0).toFixed(1)}</div>
+            <div class="font-bebas text-2xl text-secondary">${escapeHtml(Number(product.popularityScore || 0).toFixed(1))}</div>
           </div>
           <div class="border border-border bg-main p-4">
             <div class="text-[0.55rem] tracking-[0.2em] uppercase text-muted mb-2">Cart Adds</div>
-            <div class="font-bebas text-2xl text-line-bright">${product.totalCartAdds || 0}</div>
+            <div class="font-bebas text-2xl text-line-bright">${escapeHtml(product.totalCartAdds || 0)}</div>
           </div>
         </div>
 
         ${product.tags
-          ? `<div class="flex flex-wrap gap-2">${product.tags.split(',').map(t => `<span class="px-3 py-1 border border-border text-[0.6rem] tracking-[0.18em] uppercase text-muted">${t.trim()}</span>`).join('')}</div>`
+          ? `<div class="flex flex-wrap gap-2">${product.tags.split(',').map(t => `<span class="px-3 py-1 border border-border text-[0.6rem] tracking-[0.18em] uppercase text-muted">${escapeHtml(t.trim())}</span>`).join('')}</div>`
           : ''}
 
         <div class="flex flex-col gap-2">
+          <label for="product-quantity" class="flex items-center justify-between text-[0.62rem] tracking-[0.2em] uppercase text-muted">
+            Quantity
+            <input id="product-quantity" type="number" min="1" step="1" value="1"
+              class="w-20 bg-main border border-border text-(--color-white) px-3 py-2 text-center outline-none focus:border-secondary">
+          </label>
           <button id="product-add-cart" class="w-full px-6 py-4 border border-secondary bg-secondary/10 text-line-bright text-[0.72rem] tracking-[0.2em] uppercase font-semibold hover:bg-secondary/20 hover:shadow-[0_0_25px_rgba(155,89,247,.35)] transition-all">
             Add to Cart
           </button>
@@ -233,20 +239,28 @@ function renderProduct(product) {
       const url = btn.dataset.galleryImg;
       const container = document.getElementById('product-main-img');
       if (container && url) {
-        container.innerHTML = `<img src="${url}" alt="${product.name}" class="w-full h-full object-cover">`;
+        container.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(product.name)}" class="w-full h-full object-cover">`;
       }
     });
   });
 
-  document.getElementById('product-add-cart')?.addEventListener('click', () => addToCart(product));
-  document.getElementById('product-buy-now')?.addEventListener('click', async e => {
-    // MR-16 fix: the "need to log in" toast only shows when actually unauthenticated,
-    // and the product is added to the cart before navigating to /payment
-    if (!isAuthenticated() || !isTokenValid()) {
-      showToast('You need to be logged in to make a purchase', 'error');
-      return;
+  const addSelectedQuantityToCart = () => {
+    const quantity = Number(document.getElementById('product-quantity')?.value);
+    return addToCart(product, quantity);
+  };
+
+  const handleProductCartAction = async () => {
+    const added = await addSelectedQuantityToCart();
+    if (!added && (!isAuthenticated() || !isTokenValid())) {
+      history.pushState({}, '', '/login');
+      Login();
     }
-    const added = await addToCart(product);
+    return added;
+  };
+
+  document.getElementById('product-add-cart')?.addEventListener('click', handleProductCartAction);
+  document.getElementById('product-buy-now')?.addEventListener('click', async () => {
+    const added = await handleProductCartAction();
     if (added) {
       window.location.href = '/payment';
     }
@@ -268,7 +282,7 @@ async function loadReviews(reset = false) {
     renderReviews();
   } catch (err) {
     const panel = document.getElementById('reviews-panel');
-    if (panel) panel.innerHTML = `<div class="text-[0.7rem] tracking-[0.2em] uppercase text-muted">${err?.message || 'Could not load reviews'}</div>`;
+    if (panel) panel.innerHTML = `<div class="text-[0.7rem] tracking-[0.2em] uppercase text-muted">${escapeHtml(err?.message || 'Could not load reviews')}</div>`;
   }
 }
 
@@ -279,21 +293,21 @@ function renderReviews() {
   panel.innerHTML = `
     <div class="flex items-center justify-between mb-4">
       <div class="font-bebas text-2xl tracking-[0.2em] text-line-bright">Reviews</div>
-      <div class="text-[0.6rem] tracking-[0.3em] uppercase text-muted">${state.reviewTotal} transmissions</div>
+      <div class="text-[0.6rem] tracking-[0.3em] uppercase text-muted">${escapeHtml(state.reviewTotal)} transmissions</div>
     </div>
     <div class="flex flex-col gap-4" id="reviews-list">
       ${state.reviews.length
         ? state.reviews.map(r => `
             <div class="border border-border bg-main/70 p-4">
               <div class="flex items-center justify-between mb-2">
-                <div class="text-[0.65rem] tracking-[0.2em] uppercase text-secondary">${r.username || 'Anonymous'}</div>
-                <div class="text-[0.6rem] tracking-[0.2em] uppercase text-muted">${fmtDate(r.createdAt)}</div>
+                <div class="text-[0.65rem] tracking-[0.2em] uppercase text-secondary">${escapeHtml(r.username || 'Anonymous')}</div>
+                <div class="text-[0.6rem] tracking-[0.2em] uppercase text-muted">${escapeHtml(fmtDate(r.createdAt))}</div>
               </div>
               <div class="flex items-center gap-2 mb-2">
                 <span class="text-secondary">${renderStars(r.rating)}</span>
-                <span class="text-[0.65rem] tracking-[0.2em] uppercase text-muted">${r.rating}/5</span>
+                <span class="text-[0.65rem] tracking-[0.2em] uppercase text-muted">${escapeHtml(r.rating)}/5</span>
               </div>
-              <div class="text-[0.78rem] text-muted leading-relaxed">${r.comment || 'No comment provided.'}</div>
+              <div class="text-[0.78rem] text-muted leading-relaxed">${escapeHtml(r.comment || 'No comment provided.')}</div>
             </div>`).join('')
         : `<div class="text-[0.7rem] tracking-[0.2em] uppercase text-muted">No reviews yet</div>`}
     </div>
@@ -408,25 +422,25 @@ function renderFrequentlyBought() {
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
       ${state.frequentlyBought.map(item => {
         const img = item.mainImageUrl 
-          ? `<img src="${item.mainImageUrl}" alt="${item.name}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">`
+          ? `<img src="${escapeHtml(item.mainImageUrl)}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">`
           : `<div class="flex items-center justify-center h-full font-bebas text-4xl text-border">⬡</div>`;
         
         return `
           <div class="border border-border bg-surface2/40 hover:border-secondary/50 transition-colors flex flex-col justify-between p-4 group">
             <div>
               <div class="relative h-40 w-full bg-surface2 mb-4 overflow-hidden border border-border/40">
-                <a href="/product?id=${item.id}"> ${img} </a>
+                <a href="/product?id=${escapeHtml(item.id)}"> ${img} </a>
                 <div class="absolute inset-0 bg-gradient-to-t from-main/60 to-transparent pointer-events-none"></div>
               </div>
-              <a href="/product?id=${item.id}" class="block text-[0.82rem] font-semibold text-line-bright hover:text-secondary transition-colors mb-1 truncate">${item.name}</a>
+              <a href="/product?id=${escapeHtml(item.id)}" class="block text-[0.82rem] font-semibold text-line-bright hover:text-secondary transition-colors mb-1 truncate">${escapeHtml(item.name)}</a>
               <div class="flex items-center gap-2 mb-3">
                 <span class="text-secondary">${renderStars(item.avgRating || item.avg_rating)}</span>
-                <span class="text-[0.65rem] text-muted">${(Number(item.avgRating || item.avg_rating) || 0).toFixed(1)}</span>
+                <span class="text-[0.65rem] text-muted">${escapeHtml((Number(item.avgRating || item.avg_rating) || 0).toFixed(1))}</span>
               </div>
             </div>
             <div class="flex items-center justify-between mt-2 pt-3 border-t border-border/30">
-              <div class="font-bebas text-2xl text-line-bright">$${fmtMoney(item.price)}</div>
-              <button data-freq-cart="${item.id}" class="px-3 py-1.5 border border-secondary bg-secondary/10 text-line-bright text-[0.65rem] tracking-[0.15em] uppercase hover:bg-secondary/20 transition-all">
+              <div class="font-bebas text-2xl text-line-bright">$${escapeHtml(fmtMoney(item.price))}</div>
+              <button data-freq-cart="${escapeHtml(item.id)}" class="px-3 py-1.5 border border-secondary bg-secondary/10 text-line-bright text-[0.65rem] tracking-[0.15em] uppercase hover:bg-secondary/20 transition-all">
                 + Cart
               </button>
             </div>
