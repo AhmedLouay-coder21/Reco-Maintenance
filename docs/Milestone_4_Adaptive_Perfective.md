@@ -20,6 +20,8 @@ This milestone reuses the changes completed during the Milestone 2 corrective-ma
 | **Change** | `frontend/src/components/components.js` adds a `#mobile-nav-toggle` button and `#mobile-nav-menu` with `bindMobileNav()`; `frontend/src/pages/login.js` was also adjusted to stop horizontal overflow on narrow screens. |
 | **Impact** | All primary navigation is reachable on a 390 px-wide phone; the menu opens with `aria-expanded="true"` and the page has **no horizontal overflow**. |
 | **Evidence** | `evidence/M4-adaptive-mobile-nav.png` — 390×844 viewport with the mobile menu open. |
+
+![Mobile navigation at 390×844 with the menu open](evidence/M4-adaptive-mobile-nav.png)
 | **Commits** | `206486a`, `353cab8`; merged into `farouk` in `85b533f`. |
 
 ### A2 — Environment-compatible API base URL (MR-20)
@@ -46,6 +48,10 @@ This milestone reuses the changes completed during the Milestone 2 corrective-ma
 | **Change** | `WaitingListEntry` entity + repository + service + REST controller (`/api/v1/waitlist`), `WAITLIST` notification type, a `Notify me` / `On waiting list` UI on cards, list rows, the detail drawer and the product page, and Flyway V1/V2 schema support. |
 | **Impact** | A customer can join once, leave, see only their own entries, and receives exactly one notification when stock returns from zero (including stock restored by a cancelled unpaid order). An admin can read a per-product count. |
 | **Evidence** | `evidence/M4-perfective-waiting-list.png`, `evidence/M4-perfective-notification-toast.png`; 30/30 live API checks; 11 automated waiting-list tests. |
+
+![Sold-out product with Notify me](evidence/M4-perfective-waiting-list.png)
+
+![Waiting-list restock notification toast](evidence/M4-perfective-notification-toast.png)
 | **Commits** | `9d4c199` (backend), `e87b562` (UI + migration). |
 
 ### P2 — Real top reviews instead of invented testimonials (MR-01 / MR-05)
