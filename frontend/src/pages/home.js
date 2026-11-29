@@ -8,7 +8,7 @@ import {
 } from '../components/components.js'
 import { api, isAuthenticated, isTokenValid } from '../api/auth.js'
 import { showToast } from '../utils/alert.js'
-import { escapeHtml } from '../utils/html.js'
+import { escapeHtml } from '../utils/escape.js'
 import { addToCart, bindEvents, fetchCategories, goToProduct, loadCart, productCard, skeletonGrid } from './products.js'
 
 export function HomeView() {

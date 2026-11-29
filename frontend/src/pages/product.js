@@ -2,7 +2,7 @@ import { api, getUserFirstName, isAuthenticated, isTokenValid } from '../api/aut
 import { Login } from './login.js';
 import { DashboardView } from './dashboard.js';
 import { showToast } from '../utils/alert.js';
-import { escapeHtml } from '../utils/html.js';
+import { escapeHtml } from '../utils/escape.js';
 import { bindWaitlistEvents, ensureWaitlistLoaded, syncWaitlistButtons, waitlistButtonHtml } from '../utils/waitlist.js';
 import { addToCart, bindCartEvents, cartWidget, loadCart } from './products.js';
 const state = {
