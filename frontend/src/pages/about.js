@@ -1,37 +1,43 @@
 import { Nav, Footer } from "../components/components.js"
 import { NAV_LINKS, FOOTER_LINKS } from "../data/data.js"
+// Import the photos so Vite emits them into the production build (MR-04).
+import ahmadLouayPhoto from "../assets/Ahmad Louay.jpeg"
+import ahmedNasserPhoto from "../assets/Ahmed Nasser.jpeg"
+import abdelrahmanHanyPhoto from "../assets/Abdelrahman Hany.jpeg"
+import bahaaElDeenPhoto from "../assets/Bahaa El Deen.png"
+import yussufHassanPhoto from "../assets/Yussuf Hassan.jpeg"
 
 const ABOUT_STORIES = [
   {
-    image: "/src/assets/Ahmad Louay.jpeg",
+    image: ahmadLouayPhoto,
     eyebrow: "",
     title: "Ahmad Louay",
     description:
       "Assigned tasks: MR-01 — replace the mock reviews on the home page with real top reviews shown as plain text. MR-04 — replace the About Us link that currently leads nowhere. Frontend team task: MR-09 — escape review text on the product page.",
   },
   {
-    image: "/src/assets/Ahmed Nasser.jpeg",
+    image: ahmedNasserPhoto,
     eyebrow: "",
     title: "Ahmed Nasser",
     description:
       "Assigned task: MR-08 — add a production profile with SQL logging disabled and the CORS origin read from an environment variable.",
   },
   {
-    image: "/src/assets/Abdelrahman Hany.jpeg",
+    image: abdelrahmanHanyPhoto,
     eyebrow: "",
     title: "Abdelrahman Hany",
     description:
       "Assigned tasks: MR-05 — add a top reviews endpoint and sample reviews. MR-06 — restrict CORS to one configured origin using app.cors.allowed-origin. Backend team tasks: MR-10 — replace the fixed admin password in the seed code. MR-11 — add Swagger tags and summaries to the controllers.",
   },
   {
-    image: "/src/assets/Bahaa El Deen.png",
+    image: bahaaElDeenPhoto,
     eyebrow: "",
     title: "Bahaa El Deen",
     description:
       "Assigned task: MR-07 — add unit tests for MockPaymentGateway.",
   },
   {
-    image: "/src/assets/Yussuf Hassan.jpeg",
+    image: yussufHassanPhoto,
     eyebrow: "",
     title: "Yussuf Hassan",
     description:

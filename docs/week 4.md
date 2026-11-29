@@ -236,7 +236,7 @@ classDiagram
 - No email notifications or async workflows
 
 ### Screenshots
-Screenshots of the running system are available in `assets/Screenshots/`.
+Screenshots of the running system are available in `docs/Screenshots/`.
 
 ---
 

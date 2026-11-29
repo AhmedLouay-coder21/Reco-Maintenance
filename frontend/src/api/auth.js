@@ -1,4 +1,9 @@
-const BASE = 'http://localhost:8080/api/v1';
+// MR-20: a relative base works in the unified JAR; VITE_API_URL overrides it in development.
+// A bare origin is accepted too: http://host:8080 becomes http://host:8080/api/v1.
+const configuredBase = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const BASE = !configuredBase
+    ? '/api/v1'
+    : (/^https?:\/\/[^/]+$/i.test(configuredBase) ? `${configuredBase}/api/v1` : configuredBase);
 
 export const login = async (creds) => {
     const res = await fetch(`${BASE}/auth/login`, {
