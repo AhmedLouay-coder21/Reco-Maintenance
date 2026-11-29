@@ -55,6 +55,9 @@ class OrderLifecycleTest {
 
         assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING);
         assertThat(cartItems.findByCart(cart)).hasSize(1);
+        // MR-14 uses a bulk UPDATE for stock, so clear the persistence context
+        // before reading the new value through findById.
+        entityManager.clear();
         assertThat(products.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualTo(3);
     }
 

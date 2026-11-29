@@ -4,9 +4,12 @@ import com.Reco.backend.dto.response.OrderItemResponse;
 import com.Reco.backend.dto.response.OrderResponse;
 import com.Reco.backend.exception.CartEmptyException;
 import com.Reco.backend.exception.InsufficientStockException;
+import com.Reco.backend.exception.OrderNotEligibleException;
 import com.Reco.backend.exception.ResourceNotFoundException;
 import com.Reco.backend.model.*;
 import com.Reco.backend.repository.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -17,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -32,12 +36,16 @@ public class OrderService {
     private final UserRepository userRepository;
     private final PaymentRepository paymentRepository;
     private final ProductRepository productRepository;
+    private final NotificationRepository notificationRepository;
     private final CartService cartService;
     private final NotificationService notificationService;
     private final WaitingListService waitingListService;
 
     @Value("${app.orders.cancel-after-minutes:30}")
     private long cancelAfterMinutes;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
 
     public OrderResponse createOrder() {
@@ -53,19 +61,22 @@ public class OrderService {
                 .map(this::cartLineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        for (CartItem item : cartItems) {
+        // Lock and deduct in deterministic product ID order to prevent overselling and deadlocks
+        List<CartItem> sortedItems = cartItems.stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
+                .toList();
+
+        for (CartItem item : sortedItems) {
+            if (item.getQuantity() <= 0) {
+                throw new IllegalArgumentException("Invalid cart item quantity");
+            }
             Product product = item.getProduct();
-            if (product.getStockQuantity() < item.getQuantity()) {
+            int updated = productRepository.decrementStock(product.getId(), item.getQuantity());
+            if (updated == 0) {
                 throw new InsufficientStockException(
                         "Insufficient stock for product: " + product.getName()
                 );
             }
-        }
-
-        for (CartItem item : cartItems) {
-            Product product = item.getProduct();
-            product.setStockQuantity(product.getStockQuantity() - item.getQuantity());
-            productRepository.save(product);
         }
 
         Order order = Order.builder()
@@ -135,15 +146,21 @@ public class OrderService {
     }
 
     public OrderResponse updateOrderStatus(Long orderId, OrderStatus status) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
         OrderStatus previousStatus = order.getStatus();
+        if (previousStatus == status) {
+            return toResponse(order);
+        }
+        if (previousStatus == OrderStatus.CANCELLED) {
+            throw new OrderNotEligibleException("Cancelled order cannot change status");
+        }
+        if (status == OrderStatus.CANCELLED) {
+            restoreOrderStock(order);
+        }
         order.setStatus(status);
         Order updated = orderRepository.save(order);
-
-        if (previousStatus != status) {
-            notificationService.notifyOrderStatusChange(updated, status);
-        }
+        notificationService.notifyOrderStatusChange(updated, status);
 
         return toResponse(updated);
     }
@@ -162,9 +179,12 @@ public class OrderService {
     }
 
     public void deleteOrder(Long orderId) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
-        restoreStockForUnpaidOrder(order);
+        if (order.getStatus() != OrderStatus.CANCELLED) {
+            restoreOrderStock(order);
+        }
+        notificationRepository.detachOrder(order);
         paymentRepository.findByOrder(order).ifPresent(paymentRepository::delete);
         List<OrderItem> items = orderItemRepository.findByOrder(order);
         orderItemRepository.deleteAll(items);
@@ -172,18 +192,18 @@ public class OrderService {
     }
 
     /**
-     * MR-21 hook: stock held by a deleted unpaid order is returned and any
-     * waiting customers are notified. Completed orders do not return stock.
+     * MR-14: return stock atomically in deterministic product-id order.
+     * MR-21: after each return, notify waiting customers if stock went 0 -> positive.
      */
-    private void restoreStockForUnpaidOrder(Order order) {
-        if (order.getStatus() != OrderStatus.PENDING) {
-            return;
-        }
-        for (OrderItem item : orderItemRepository.findByOrder(order)) {
+    private void restoreOrderStock(Order order) {
+        List<OrderItem> items = orderItemRepository.findByOrder(order).stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
+                .toList();
+        for (OrderItem item : items) {
             Product product = item.getProduct();
             int previousStock = product.getStockQuantity();
-            product.setStockQuantity(previousStock + item.getQuantity());
-            productRepository.save(product);
+            productRepository.incrementStock(product.getId(), item.getQuantity());
+            entityManager.refresh(product);
             waitingListService.notifyWaitingCustomers(product, previousStock);
         }
     }
@@ -242,6 +262,8 @@ public class OrderService {
                 OrderStatus.PENDING, Instant.now().minus(cancelAfterMinutes, ChronoUnit.MINUTES));
 
         for (Order order : pending) {
+            // MR-14/MR-21: returning stock may wake waiting customers.
+            restoreOrderStock(order);
             order.setStatus(OrderStatus.CANCELLED);
             Order updated = orderRepository.save(order);
             notificationService.notifyOrderStatusChange(updated, OrderStatus.CANCELLED);

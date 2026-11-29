@@ -53,6 +53,20 @@ public class RecommendationService {
 
         Interaction type = Interaction.valueOf(request.getInteractionType());
 
+        // CART_ADD is recorded authoritatively in CartService.addItem after the cart mutation succeeds,
+        // preventing pre-emptive/duplicate increments from existing frontend callers.
+        if (type == Interaction.CART_ADD) {
+            return;
+        }
+
+        recordInteractionAndRefreshPopularity(user, product, type);
+    }
+
+    public void recordCartAddInteraction(User user, Product product) {
+        recordInteractionAndRefreshPopularity(user, product, Interaction.CART_ADD);
+    }
+
+    private void recordInteractionAndRefreshPopularity(User user, Product product, Interaction type) {
         userInteractionRepository.save(UserInteraction.builder()
                 .user(user)
                 .product(product)
@@ -78,7 +92,6 @@ public class RecommendationService {
         productRepository.save(product);
 
         recommendationCacheRepository.deleteByUser(user);
-
     }
 
     public RecommendationListResponse getPersonalized(Long userId) {

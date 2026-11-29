@@ -6,10 +6,12 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.security.Key;
 import java.util.Date;
@@ -28,6 +30,14 @@ public class JwtService {
     @Getter
     @Value("${security.jwt.access-expiration-time}")
     private Long accessTokenExpiration;
+
+    @PostConstruct
+    void validateSecretKey() {
+        if (!StringUtils.hasText(SECRET_KEY)) {
+            throw new IllegalStateException("JWT signing secret (security.jwt.secret.key / JWT_SECRET) must be configured and non-empty.");
+        }
+        getSignInKey();
+    }
 
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);

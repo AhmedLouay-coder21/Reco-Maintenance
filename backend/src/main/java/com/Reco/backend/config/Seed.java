@@ -3,73 +3,73 @@ package com.Reco.backend.config;
 import com.Reco.backend.model.Role;
 import com.Reco.backend.model.User;
 import com.Reco.backend.repository.UserRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
-import java.security.SecureRandom;
-import java.util.Base64;
+import java.util.List;
 
 @Component
+@RequiredArgsConstructor
+@Slf4j
 public class Seed implements CommandLineRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(Seed.class);
-
-    private static final int GENERATED_PASSWORD_BYTES = 18;
+    private static final String LEGACY_DEFAULT_PASSWORD = "123456789";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final String adminEmail;
-    private final String adminUsername;
-    private final String configuredAdminPassword;
 
-    public Seed(UserRepository userRepository,
-                PasswordEncoder passwordEncoder,
-                @Value("${app.seed.admin.email}") String adminEmail,
-                @Value("${app.seed.admin.username}") String adminUsername,
-                @Value("${app.seed.admin.password:}") String configuredAdminPassword) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.adminEmail = adminEmail;
-        this.adminUsername = adminUsername;
-        this.configuredAdminPassword = configuredAdminPassword;
-    }
+    /** ADMIN_PASSWORD takes precedence; RECO_ADMIN_PASSWORD is also accepted. */
+    @Value("${ADMIN_PASSWORD:${app.seed.admin.password:}}")
+    private String adminPassword;
+
+    @Value("${app.seed.admin.email:admin@admin.com}")
+    private String adminEmail;
+
+    @Value("${app.seed.admin.username:Mr.Admin}")
+    private String adminUsername;
 
     @Override
     public void run(String... args) {
-        if (userRepository.count() != 0) {
+        String email = StringUtils.hasText(adminEmail) ? adminEmail : "admin@admin.com";
+        String username = StringUtils.hasText(adminUsername) ? adminUsername : "Mr.Admin";
+
+        if (userRepository.count() == 0) {
+            if (!StringUtils.hasText(adminPassword)) {
+                log.warn("ADMIN_PASSWORD is not configured; skipping default admin account creation.");
+                return;
+            }
+            User admin = User.builder()
+                    .firstName("Admin")
+                    .lastName("Man")
+                    .username(username)
+                    .email(email)
+                    .passwordHash(passwordEncoder.encode(adminPassword))
+                    .role(Role.ADMIN)
+                    .build();
+            userRepository.save(admin);
             return;
         }
 
-        boolean generated = configuredAdminPassword == null || configuredAdminPassword.isBlank();
-        String rawPassword = generated ? generatePassword() : configuredAdminPassword;
-
-        User admin = User.builder()
-                .firstName("Admin")
-                .lastName("Man")
-                .username(adminUsername)
-                .email(adminEmail)
-                .passwordHash(passwordEncoder.encode(rawPassword))
-                .role(Role.ADMIN)
-                .build();
-
-        userRepository.save(admin);
-
-        if (generated) {
-            log.warn("Seeded admin {} with a generated password: {}. "
-                            + "Set RECO_ADMIN_PASSWORD to choose your own.",
-                    adminEmail, rawPassword);
-        } else {
-            log.info("Seeded admin {} using the password from RECO_ADMIN_PASSWORD.", adminEmail);
+        List<User> admins = userRepository.findAllByRole(Role.ADMIN);
+        for (User admin : admins) {
+            if (!admin.isEnabled()) {
+                continue;
+            }
+            if (passwordEncoder.matches(LEGACY_DEFAULT_PASSWORD, admin.getPasswordHash())) {
+                if (!StringUtils.hasText(adminPassword)) {
+                    log.warn("Admin account {} still uses the legacy default password. "
+                            + "Set ADMIN_PASSWORD to rotate it.", admin.getEmail());
+                    continue;
+                }
+                admin.setPasswordHash(passwordEncoder.encode(adminPassword));
+                userRepository.save(admin);
+                log.info("Rotated legacy default password for admin account {}.", admin.getEmail());
+            }
         }
-    }
-
-    private String generatePassword() {
-        byte[] bytes = new byte[GENERATED_PASSWORD_BYTES];
-        new SecureRandom().nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 }

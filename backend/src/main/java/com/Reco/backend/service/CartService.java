@@ -30,15 +30,18 @@ public class CartService {
     private final CartItemRepository cartItemRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final RecommendationService recommendationService;
 
     public CartService(CartRepository cartRepository,
                        CartItemRepository cartItemRepository,
                        ProductRepository productRepository,
-                       UserRepository userRepository) {
+                       UserRepository userRepository,
+                       RecommendationService recommendationService) {
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
+        this.recommendationService = recommendationService;
     }
 
     @Transactional(readOnly = true)
@@ -80,8 +83,8 @@ public class CartService {
         }
 
         cartItemRepository.save(cartItem);
-        incrementCartAdds(product, request.getQuantity());
         touchCart(cart);
+        recommendationService.recordCartAddInteraction(user, product);
 
         return toResponse(cart);
     }
@@ -137,11 +140,6 @@ public class CartService {
 
     private void touchCart(Cart cart) {
         cartRepository.save(cart);
-    }
-
-    private void incrementCartAdds(Product product, int quantity) {
-        product.setTotalCartAdds(product.getTotalCartAdds() + quantity);
-        productRepository.save(product);
     }
 
     public Cart getOrCreateCart(User user) {
