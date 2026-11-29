@@ -612,7 +612,7 @@ function closeDetail() {
     drawer.classList.add('translate-x-full');
 }
 
-export async function addToCart(product) {
+export async function addToCart(product, quantity = 1) {
     if (!isAuthenticated() || !isTokenValid()) {
         showToast('Please log in to use the cart');
         return false;
@@ -622,9 +622,14 @@ export async function addToCart(product) {
         return false;
     }
 
+    if (!Number.isInteger(quantity) || quantity < 1) {
+        showToast('Please enter a valid quantity', 'error');
+        return false;
+    }
+
     const body = {
         productId: product.id || product.productId,
-        quantity: 1,
+        quantity,
     };
 
     try {

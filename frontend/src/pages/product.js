@@ -218,6 +218,11 @@ function renderProduct(product) {
           : ''}
 
         <div class="flex flex-col gap-2">
+          <label for="product-quantity" class="flex items-center justify-between text-[0.62rem] tracking-[0.2em] uppercase text-muted">
+            Quantity
+            <input id="product-quantity" type="number" min="1" step="1" value="1"
+              class="w-20 bg-main border border-border text-(--color-white) px-3 py-2 text-center outline-none focus:border-secondary">
+          </label>
           <button id="product-add-cart" class="w-full px-6 py-4 border border-secondary bg-secondary/10 text-line-bright text-[0.72rem] tracking-[0.2em] uppercase font-semibold hover:bg-secondary/20 hover:shadow-[0_0_25px_rgba(155,89,247,.35)] transition-all">
             Add to Cart
           </button>
@@ -239,7 +244,12 @@ function renderProduct(product) {
     });
   });
 
-  document.getElementById('product-add-cart')?.addEventListener('click', () => addToCart(product));
+  const addSelectedQuantityToCart = () => {
+    const quantity = Number(document.getElementById('product-quantity')?.value);
+    return addToCart(product, quantity);
+  };
+
+  document.getElementById('product-add-cart')?.addEventListener('click', addSelectedQuantityToCart);
   document.getElementById('product-buy-now')?.addEventListener('click', async e => {
     // MR-16 fix: the "need to log in" toast only shows when actually unauthenticated,
     // and the product is added to the cart before navigating to /payment
@@ -247,7 +257,7 @@ function renderProduct(product) {
       showToast('You need to be logged in to make a purchase', 'error');
       return;
     }
-    const added = await addToCart(product);
+    const added = await addSelectedQuantityToCart();
     if (added) {
       window.location.href = '/payment';
     }
