@@ -2,6 +2,7 @@ import { api, getUserFirstName, isAuthenticated, isTokenValid } from '../api/aut
 import { renderLayout } from '../layout.js';
 import { Login } from './login.js';
 import { DashboardView } from './dashboard.js';
+import { escapeHtml } from '../utils/html.js';
 
 const paymentState = {
   cart: null,
@@ -146,10 +147,10 @@ function renderSummary() {
   itemsEl.innerHTML = cart.items.map(item => `
     <div class="flex items-center justify-between border border-border bg-surface px-3 py-2">
       <div>
-        <div class="font-josefin text-[0.78rem] tracking-[0.1em] uppercase text-line-bright">${item.productName}</div>
-        <div class="text-[0.62rem] tracking-[0.2em] uppercase text-muted">Qty ${item.quantity}</div>
+        <div class="font-josefin text-[0.78rem] tracking-[0.1em] uppercase text-line-bright">${escapeHtml(item.productName)}</div>
+        <div class="text-[0.62rem] tracking-[0.2em] uppercase text-muted">Qty ${escapeHtml(item.quantity)}</div>
       </div>
-      <div class="font-bebas text-lg text-lavender">$${fmtMoney(item.lineTotal)}</div>
+      <div class="font-bebas text-lg text-lavender">$${escapeHtml(fmtMoney(item.lineTotal))}</div>
     </div>
   `).join('');
 

@@ -8,6 +8,7 @@ import {
 } from '../components/components.js'
 import { api, isAuthenticated, isTokenValid } from '../api/auth.js'
 import { showToast } from '../utils/alert.js'
+import { escapeHtml } from '../utils/html.js'
 import { addToCart, bindEvents, fetchCategories, goToProduct, loadCart, productCard, skeletonGrid } from './products.js'
 
 export function HomeView() {
@@ -187,15 +188,6 @@ async function loadTopReviews() {
   }
 }
 
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;')
-}
-
 async function loadTopProducts() {
   const container = document.getElementById('top-products-container')
   if (!container) return
@@ -232,7 +224,7 @@ async function loadTopProducts() {
     container.innerHTML = `
       <div class="border border-red-400/20 bg-red-500/5 p-10 text-center">
         <div class="font-bebas text-4xl text-red-300 mb-2">SIGNAL LOST</div>
-        <p class="text-[0.72rem] tracking-[0.2em] uppercase text-muted">${err?.message || 'Failed to load top products'}</p>
+        <p class="text-[0.72rem] tracking-[0.2em] uppercase text-muted">${escapeHtml(err?.message || 'Failed to load top products')}</p>
       </div>`
     showToast(err?.message || 'Failed to load top products', 'error')
   }
