@@ -1,0 +1,5 @@
+Captured from the Vite dev server at http://localhost:5173 (MR-20 relative /api/v1 base).
+All RECO API calls are relative to the page origin and proxied to the backend on port 8081.
+
+GET http://localhost:5173/src/api/auth.js
+GET http://localhost:5173/api/v1/categories

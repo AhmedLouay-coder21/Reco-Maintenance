@@ -11,6 +11,7 @@ This log records corrective, adaptive, perfective and preventive changes carried
 | MR-03 | 2 / 4 | Perfective | Cart drawer on the product page | Yussuf Hassan | Done | `product.js`, `products.js`, build + walkthrough |
 | MR-05 | 2 / 4 | Perfective | Top reviews endpoint | Abdelrahman Hany Farouk | Done | `ReviewController`, `ReviewTopReviewsTest` |
 | MR-06 | 2 | Corrective (security) | Restrict CORS to a configured origin | Abdelrahman Hany Farouk | Done | `CorsConfigTest`, `MR-06-before/after.png` |
+| MR-08 | 2 / 4 | Adaptive | Production profile with env-only DB/JWT/CORS settings | Ahmed Nasser | Done | `ProductionProfileTest`, `M4-MR-08-production-profile.txt` |
 | MR-09 | 2 | Corrective (security) | Escape API data in frontend templates | Yussuf Hassan / Ahmad Louay | Done | `utils/html.js`, `utils/escape.js`, build |
 | MR-11 | 2 | Preventive | Swagger tags and operation summaries | Abdelrahman Hany Farouk | Done | All 11 controllers annotated |
 | MR-12 | 2 | Corrective | Complete order only after payment; cancel unpaid after 30 minutes | Bahaa El Deen Mohammed | Done | `OrderLifecycleTest` |
@@ -23,11 +24,11 @@ This log records corrective, adaptive, perfective and preventive changes carried
 | MR-20 | 2 / 4 | Adaptive | Configurable API base URL (`VITE_API_URL`, relative `/api/v1`) | Ahmad Louay | Done | `auth.js`, `vite.config.js`, live 5173→8081 run |
 | MR-21 | 2 / 4 | Perfective | Waiting list: API, notifications, UI, Flyway V1/V2 | Abdelrahman / Yussuf | Done | `WaitingListTest` (11), 30/30 live E2E checks, `M4-perfective-*.png` |
 | MR-22 | 2 | Preventive | Automated H2 tests for order/payment/cart/access control | Bahaa El Deen Mohammed | Done | 83/83 backend tests pass |
-| MR-24 | 2 | Adaptive | Flyway migration widening enum CHECK constraints | Ahmad Louay | Done | `V1__widen_enum_check_constraints.sql`, PostgreSQL 16 verification |
+| MR-24 | 2 / 4 | Adaptive | Flyway migration widening enum CHECK constraints | Ahmad Louay | Done | `M4-MR-24-postgres.txt`, PostgreSQL 16 verification |
 
 ## Milestone 4 summary
 
-- **Adaptive:** MR-02 (responsive mobile navigation) and MR-20 (environment-compatible API base URL).
-- **Perfective:** MR-21 (waiting list), MR-01/MR-05 (real top reviews), MR-03 (cart drawer).
+- **Adaptive (4):** MR-02 (mobile navigation), MR-08 (production profile), MR-20 (configurable API base URL), MR-24 (Flyway enum migration).
+- **Perfective (4):** MR-01 (real top reviews on homepage), MR-03 (cart drawer), MR-05 (top reviews endpoint), MR-21 (waiting list).
 - **Regression:** registration 201, login 200, withdrawal 204, login-after-withdrawal 401, catalog 200 — all PASS in the live run on 30 Nov 2026.
 - **Full report:** `docs/Milestone_4_Adaptive_Perfective.md`

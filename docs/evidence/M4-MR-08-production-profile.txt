@@ -1,0 +1,28 @@
+MR-08 — Adaptive: production profile / environment compatibility
+
+Evidence captured 30 Nov 2026.
+
+1) backend/src/main/resources/application.properties
+   spring.datasource.url=${DB_URL:jdbc:postgresql://localhost:5432/reco_db}
+   spring.datasource.username=${DB_USERNAME:postgres}
+   spring.datasource.password=${DB_PASSWORD:password}
+   security.jwt.secret.key=${JWT_SECRET}
+
+2) backend/src/main/resources/application-prod.properties
+   spring.datasource.url=${DB_URL}
+   spring.datasource.username=${DB_USERNAME}
+   spring.datasource.password=${DB_PASSWORD}
+   spring.jpa.show-sql=false
+   spring.jpa.properties.hibernate.format_sql=false
+   logging.level.org.hibernate.SQL=WARN
+   spring.jpa.hibernate.ddl-auto=validate
+   app.cors.allowed-origin=${CORS_ALLOWED_ORIGIN}
+   app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS}
+
+No default DB user/password or SQL logging in production; all external values come
+from the environment. The live E2E runs used DB_URL, DB_USERNAME, DB_PASSWORD,
+JWT_SECRET, CORS_ALLOWED_ORIGIN(S), ADMIN_PASSWORD and PORT environment variables.
+
+3) Automated verification
+   ./mvnw -Dtest=ProductionProfileTest test
+   Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS
