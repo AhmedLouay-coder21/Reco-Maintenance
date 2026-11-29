@@ -249,15 +249,18 @@ function renderProduct(product) {
     return addToCart(product, quantity);
   };
 
-  document.getElementById('product-add-cart')?.addEventListener('click', addSelectedQuantityToCart);
-  document.getElementById('product-buy-now')?.addEventListener('click', async e => {
-    // MR-16 fix: the "need to log in" toast only shows when actually unauthenticated,
-    // and the product is added to the cart before navigating to /payment
-    if (!isAuthenticated() || !isTokenValid()) {
-      showToast('You need to be logged in to make a purchase', 'error');
-      return;
-    }
+  const handleProductCartAction = async () => {
     const added = await addSelectedQuantityToCart();
+    if (!added && (!isAuthenticated() || !isTokenValid())) {
+      history.pushState({}, '', '/login');
+      Login();
+    }
+    return added;
+  };
+
+  document.getElementById('product-add-cart')?.addEventListener('click', handleProductCartAction);
+  document.getElementById('product-buy-now')?.addEventListener('click', async () => {
+    const added = await handleProductCartAction();
     if (added) {
       window.location.href = '/payment';
     }
