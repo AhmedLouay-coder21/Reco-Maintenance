@@ -7,6 +7,7 @@ import { escapeHtml } from '../utils/html.js';
 const paymentState = {
   cart: null,
   loading: false,
+  orderId: null,
 };
 
 function setupNav() {
@@ -210,8 +211,16 @@ function bindPaymentForm() {
     }
 
     try {
-      const order = await api('/orders', { method: 'POST' });
-      const payment = await api(`/orders/${order.id}/payment`, {
+      if (paymentState.orderId == null) {
+        const order = await api('/orders', { method: 'POST' });
+        if (order?.id == null) {
+          throw new Error('Could not create an order.');
+        }
+        paymentState.orderId = order.id;
+      }
+
+      const orderId = paymentState.orderId;
+      const payment = await api(`/orders/${orderId}/payment`, {
         method: 'POST',
         body: JSON.stringify({
           amount: Number(cart.subtotal) || 0,
@@ -221,13 +230,20 @@ function bindPaymentForm() {
       });
 
       // MR-13 fix: style the status line by the actual payment status — FAILED must not render in success style
-      setStatus(`Payment ${payment.status} for order #${order.id}`, payment.status === 'SUCCESS' ? 'success' : 'error');
+      const succeeded = payment.status === 'SUCCESS';
+      setStatus(
+        `Payment ${payment.status} for order #${orderId}${succeeded ? '' : '. You can try again.'}`,
+        succeeded ? 'success' : 'error',
+      );
+      if (succeeded) {
+        paymentState.orderId = null;
+      }
       await loadCart();
     } catch (err) {
       setStatus(err?.message || 'Payment failed', 'error');
     } finally {
       paymentState.loading = false;
-      if (submitBtn) submitBtn.textContent = 'Place Order and Pay';
+      if (submitBtn) submitBtn.textContent = paymentState.orderId == null ? 'Place Order and Pay' : 'Try Again';
     }
   });
 }
