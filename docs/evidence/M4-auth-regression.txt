@@ -1,0 +1,8 @@
+﻿ADMIN LOGIN | expected=200 | actual=200 | PASS
+REGISTRATION | expected=201 | actual=201 | PASS
+LOGIN AFTER REGISTRATION | expected=200 | actual=200 | PASS
+CREATE SOLD-OUT PRODUCT | expected=201 | actual=201 | PASS
+CATALOG STILL WORKS | expected=200 | actual=200 | PASS
+WITHDRAWAL (DELETE ACCOUNT) | expected=204 | actual=204 | PASS
+LOGIN AFTER WITHDRAWAL REJECTED | expected=401 | actual=401 | PASS
+NOTE: withdrawal interpreted as DELETE /users/{id} (account withdrawal/deletion).
