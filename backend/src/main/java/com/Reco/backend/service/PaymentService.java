@@ -2,7 +2,6 @@ package com.Reco.backend.service;
 
 import com.Reco.backend.dto.request.PaymentProcessRequest;
 import com.Reco.backend.dto.response.PaymentResponse;
-import com.Reco.backend.exception.DuplicatePaymentException;
 import com.Reco.backend.exception.OrderNotEligibleException;
 import com.Reco.backend.exception.PaymentMismatchException;
 import com.Reco.backend.exception.ResourceNotFoundException;
@@ -15,6 +14,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.util.Optional;
+
 @Service
 @Transactional
 public class PaymentService {
@@ -24,17 +26,20 @@ public class PaymentService {
     private final UserRepository userRepository;
     private final MockPaymentGateway mockPaymentGateway;
     private final NotificationService notificationService;
+    private final CartService cartService;
 
     public PaymentService(PaymentRepository paymentRepository,
                           OrderRepository orderRepository,
                           UserRepository userRepository,
                           MockPaymentGateway mockPaymentGateway,
-                          NotificationService notificationService) {
+                          NotificationService notificationService,
+                          CartService cartService) {
         this.paymentRepository = paymentRepository;
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.mockPaymentGateway = mockPaymentGateway;
         this.notificationService = notificationService;
+        this.cartService = cartService;
     }
 
     public PaymentResponse processPayment(Long orderId, PaymentProcessRequest request) {
@@ -47,9 +52,7 @@ public class PaymentService {
             throw new OrderNotEligibleException("Order is not eligible for payment");
         }
 
-        if (paymentRepository.findByOrder(order).isPresent()) {
-            throw new DuplicatePaymentException("Payment already exists for this order");
-        }
+        Optional<Payment> existing = paymentRepository.findByOrder(order);
 
         if (order.getTotalAmount().compareTo(request.getAmount()) != 0) {
             throw new PaymentMismatchException("Payment amount does not match order total");
@@ -61,12 +64,16 @@ public class PaymentService {
                 request.getPaymentMethodDetails()
         );
 
-        Payment payment = Payment.builder()
+        // MR-13: a retry updates the existing FAILED payment instead of adding a second row,
+        // because PaymentRepository.findByOrder returns a single payment per order.
+        Payment payment = existing.orElseGet(() -> Payment.builder()
                 .order(order)
                 .amount(order.getTotalAmount())
-                .status(status)
-                .paymentMethod(request.getPaymentMethod())
-                .build();
+                .build());
+        payment.setAmount(order.getTotalAmount());
+        payment.setStatus(status);
+        payment.setPaymentMethod(request.getPaymentMethod());
+        payment.setTransactionDate(Instant.now());
 
         Payment saved = paymentRepository.save(payment);
 
@@ -74,6 +81,8 @@ public class PaymentService {
             order.setStatus(OrderStatus.COMPLETED);
             Order updated = orderRepository.save(order);
             notificationService.notifyOrderStatusChange(updated, OrderStatus.COMPLETED);
+            // MR-13: the cart is only emptied once payment has actually succeeded.
+            cartService.clearCart();
         } else {
             notificationService.notifyPaymentFailed(order);
         }

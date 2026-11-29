@@ -149,6 +149,14 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler(WaitingListException.class)
+    public ResponseEntity<Map<String, Object>> handleWaitingList(
+            WaitingListException ex, WebRequest request) {
+        return new ResponseEntity<>(
+                errorBody(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), request),
+                HttpStatus.BAD_REQUEST);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(
             MethodArgumentNotValidException ex, WebRequest request) {

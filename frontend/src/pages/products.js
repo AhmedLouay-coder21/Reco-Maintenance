@@ -2,6 +2,8 @@ import { api, getUserFirstName, isAuthenticated, isTokenValid } from '../api/aut
 import { Login } from './login.js';
 import { DashboardView } from './dashboard.js';
 import { showToast } from '../utils/alert.js';
+import { escapeHtml } from '../utils/escape.js';
+import { bindWaitlistEvents, ensureWaitlistLoaded, syncWaitlistButtons, waitlistButtonHtml } from '../utils/waitlist.js';
 
 const token = () => localStorage.getItem('auth_token');
 
@@ -67,7 +69,9 @@ export async function ProductsView() {
     const app = document.getElementById('app');
     app.innerHTML = productsShell();
 
-    await Promise.all([fetchCategories(), fetchProducts(), loadCart()]);
+    bindWaitlistEvents();
+    await Promise.all([fetchCategories(), fetchProducts(), loadCart(), ensureWaitlistLoaded()]);
+    syncWaitlistButtons();
 
     // Make the hero visible using IntersectionObserver
     const obs = new IntersectionObserver(entries => {
@@ -268,7 +272,7 @@ function renderCategoryFilters() {
 
     state.categories.forEach(cat => {
         const active = state.categoryId === cat.id;
-        html += `<button class="cat-pill ${active ? 'cat-pill--active' : ''}" data-cat="${cat.id}">${cat.name}</button>`;
+        html += `<button class="cat-pill ${active ? 'cat-pill--active' : ''}" data-cat="${escapeHtml(cat.id)}">${escapeHtml(cat.name)}</button>`;
     });
 
     el.innerHTML = html;
@@ -391,7 +395,7 @@ function renderError(msg) {
     if (el) el.innerHTML = `
     <div class="col-span-4 text-center py-24 border border-red-400/20 bg-red-500/5">
       <div class="text-red-300 font-bebas text-4xl mb-3">SIGNAL LOST</div>
-      <div class="text-[0.72rem] tracking-[0.2em] uppercase text-muted">${msg}</div>
+      <div class="text-[0.72rem] tracking-[0.2em] uppercase text-muted">${escapeHtml(msg)}</div>
     </div>`;
 }
 
@@ -410,21 +414,31 @@ export function productCard(p) {
         `<span class="${i < Math.round(rating) ? 'text-secondary' : 'text-border'} text-xs drop-shadow-[0_0_6px_#9b59f7]">${s}</span>`
     ).join('');
 
-    const badgeHtml = p.stockQuantity < 5
-        ? `<div class="absolute top-3 left-3 bg-red-500/80 border border-red-400/50 px-2 py-0.5 font-space text-[0.55rem] tracking-widest uppercase text-white">LOW STOCK</div>`
-        : p.totalCartAdds > 20
-            ? `<div class="absolute top-3 left-3 border border-secondary/40 bg-main/80 px-2 py-0.5 font-space text-[0.55rem] tracking-widest text-line-bright uppercase">Hot</div>`
-            : '';
+    const soldOut = Number(p.stockQuantity) === 0;
+    const badgeHtml = soldOut
+        ? `<div class="absolute top-3 left-3 bg-red-500/90 border border-red-400/50 px-2 py-0.5 font-space text-[0.55rem] tracking-widest uppercase text-white">SOLD OUT</div>`
+        : p.stockQuantity < 5
+            ? `<div class="absolute top-3 left-3 bg-red-500/80 border border-red-400/50 px-2 py-0.5 font-space text-[0.55rem] tracking-widest uppercase text-white">LOW STOCK</div>`
+            : p.totalCartAdds > 20
+                ? `<div class="absolute top-3 left-3 border border-secondary/40 bg-main/80 px-2 py-0.5 font-space text-[0.55rem] tracking-widest text-line-bright uppercase">Hot</div>`
+                : '';
+
+    const actionHtml = soldOut
+        ? waitlistButtonHtml(p.id || p.productId, 'w-full')
+        : `<button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest
+                        transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)] active:scale-95">
+             + Add
+           </button>`;
 
     return `
     <div class="product-reveal bg-main group overflow-hidden transition-colors duration-500 hover:bg-surface relative"
-         data-product-id="${p.id || p.productId}">
+         data-product-id="${escapeHtml(p.id || p.productId)}">
 
       <!-- image zone -->
       <div class="card-click-area h-72 relative overflow-hidden flex items-center justify-center bg-surface cursor-pointer"
            style="background: radial-gradient(ellipse at 50% 80%, rgba(155,89,247,0.12) 0%, var(--color-surface) 70%)">
         ${p.mainImageUrl
-        ? `<img src="${p.mainImageUrl}" alt="${p.name}"
+        ? `<img src="${escapeHtml(p.mainImageUrl)}" alt="${escapeHtml(p.name)}"
                class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 group-hover:brightness-110"
                loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'font-bebas text-6xl text-border\\'>⬡</span>'">`
         : `<span class="font-bebas text-6xl text-border group-hover:text-secondary transition-colors duration-500">⬡</span>`}
@@ -439,19 +453,16 @@ export function productCard(p) {
       <!-- info -->
       <div class="p-6">
         <div class="flex items-center gap-2 mb-1.5">
-          <div class="font-space text-[0.55rem] tracking-[0.2em] text-secondary uppercase">${categoryName(p.categoryId)}</div>
-          ${p.tags ? `<div class="font-space text-[0.5rem] tracking-widest text-muted uppercase">${p.tags}</div>` : ''}
+          <div class="font-space text-[0.55rem] tracking-[0.2em] text-secondary uppercase">${escapeHtml(categoryName(p.categoryId))}</div>
+          ${p.tags ? `<div class="font-space text-[0.5rem] tracking-widest text-muted uppercase">${escapeHtml(p.tags)}</div>` : ''}
         </div>
-        <h3 class="font-bebas text-xl tracking-wider leading-tight mb-1 group-hover:text-line-bright transition-colors">${p.name}</h3>
+        <h3 class="font-bebas text-xl tracking-wider leading-tight mb-1 group-hover:text-line-bright transition-colors">${escapeHtml(p.name)}</h3>
         <div class="flex gap-0.5 mb-4">${stars}</div>
         <div class="flex justify-between items-center">
           <div>
             <span class="text-lg font-semibold text-lavender">$${parseFloat(p.price).toFixed(2)}</span>
           </div>
-          <button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest
-                         transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)] active:scale-95">
-            + Add
-          </button>
+          ${actionHtml}
         </div>
       </div>
 
@@ -465,30 +476,35 @@ function productListRow(p) {
     const stars = '★★★★★'.split('').map((s, i) =>
         `<span class="${i < Math.round(rating) ? 'text-secondary' : 'text-border'} text-xs">${s}</span>`
     ).join('');
+    const soldOut = Number(p.stockQuantity) === 0;
+    const actionHtml = soldOut
+        ? waitlistButtonHtml(p.id)
+        : `<button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)]">
+             + Add
+           </button>`;
 
     return `
     <div class="product-reveal bg-main hover:bg-surface transition-colors duration-400 flex gap-0 group relative"
-         data-product-id="${p.id}">
+         data-product-id="${escapeHtml(p.id)}">
       <!-- thumb -->
       <div class="card-click-area w-40 h-32 shrink-0 overflow-hidden cursor-pointer relative flex items-center justify-center"
            style="background: radial-gradient(ellipse at 50% 80%, rgba(155,89,247,.1) 0%, var(--color-surface) 70%)">
         ${p.mainImageUrl
-        ? `<img src="${p.mainImageUrl}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">`
+        ? `<img src="${escapeHtml(p.mainImageUrl)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">`
         : `<span class="font-bebas text-4xl text-border">⬡</span>`}
       </div>
       <!-- info -->
       <div class="flex flex-1 items-center gap-4 px-6 py-4">
         <div class="flex-1 min-w-0">
-          <div class="font-space text-[0.55rem] tracking-[0.2em] text-secondary uppercase mb-0.5">${categoryName(p.categoryId)}</div>
-          <div class="font-bebas text-xl tracking-wider group-hover:text-line-bright transition-colors truncate">${p.name}</div>
+          <div class="font-space text-[0.55rem] tracking-[0.2em] text-secondary uppercase mb-0.5">${escapeHtml(categoryName(p.categoryId))}</div>
+          <div class="font-bebas text-xl tracking-wider group-hover:text-line-bright transition-colors truncate">${escapeHtml(p.name)}</div>
+          ${soldOut ? `<div class="font-space text-[0.55rem] tracking-widest uppercase text-red-300 mt-1">SOLD OUT</div>` : ''}
           <div class="flex gap-0.5 mt-1">${stars}</div>
-          ${p.description ? `<p class="text-[0.7rem] text-muted leading-relaxed mt-1 line-clamp-2">${p.description}</p>` : ''}
+          ${p.description ? `<p class="text-[0.7rem] text-muted leading-relaxed mt-1 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
         </div>
         <div class="shrink-0 flex items-center gap-4">
           <span class="font-semibold text-lavender text-lg">$${parseFloat(p.price).toFixed(2)}</span>
-          <button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)]">
-            + Add
-          </button>
+          ${actionHtml}
         </div>
       </div>
       <!-- left accent -->
@@ -520,13 +536,13 @@ function openDetail(product) {
     ).join('');
 
     const additionalImgs = product.additionalImages?.length
-        ? product.additionalImages.map(url => `<img src="${url}" class="h-16 w-16 object-cover border border-border hover:border-secondary cursor-pointer transition-all" loading="lazy">`).join('')
+        ? product.additionalImages.map(url => `<img src="${escapeHtml(url)}" class="h-16 w-16 object-cover border border-border hover:border-secondary cursor-pointer transition-all" loading="lazy">`).join('')
         : '';
 
     content.innerHTML = `
     <!-- header -->
     <div class="flex items-center justify-between px-7 py-5 border-b border-border shrink-0 bg-surface">
-      <div class="font-space text-[0.6rem] tracking-[0.3em] uppercase text-secondary">${categoryName(product.categoryId)}</div>
+      <div class="font-space text-[0.6rem] tracking-[0.3em] uppercase text-secondary">${escapeHtml(categoryName(product.categoryId))}</div>
       <button id="drawer-close" class="w-8 h-8 border border-border flex items-center justify-center text-muted hover:border-secondary hover:text-line-bright transition-all text-lg">×</button>
     </div>
 
@@ -534,7 +550,7 @@ function openDetail(product) {
     <div class="shrink-0 h-72 bg-surface2 flex items-center justify-center relative overflow-hidden"
          style="background:radial-gradient(ellipse at 50% 80%,rgba(155,89,247,.15) 0%,var(--color-surface2) 70%)">
       ${product.mainImageUrl
-        ? `<img id="detail-main-img" src="${product.mainImageUrl}" alt="${product.name}" class="w-full h-full object-cover">`
+        ? `<img id="detail-main-img" src="${escapeHtml(product.mainImageUrl)}" alt="${escapeHtml(product.name)}" class="w-full h-full object-cover">`
         : `<span class="font-bebas text-8xl text-border">⬡</span>`}
       <div class="absolute inset-0 bg-gradient-to-t from-surface2/60 via-transparent to-transparent pointer-events-none"></div>
     </div>
@@ -545,45 +561,47 @@ function openDetail(product) {
     <!-- details -->
     <div class="flex-1 overflow-y-auto px-7 py-6 flex flex-col gap-5">
       <div>
-        <h2 class="font-bebas text-4xl tracking-wider text-line-bright leading-none mb-2">${product.name}</h2>
+        <h2 class="font-bebas text-4xl tracking-wider text-line-bright leading-none mb-2">${escapeHtml(product.name)}</h2>
         <div class="flex items-center gap-3 mb-3">
           <div class="flex gap-0.5">${stars}</div>
-          <span class="font-space text-[0.62rem] text-muted">${rating.toFixed(1)} · ${product.totalClicks || 0} views</span>
+          <span class="font-space text-[0.62rem] text-muted">${escapeHtml(rating.toFixed(1))} · ${escapeHtml(product.totalClicks || 0)} views</span>
         </div>
-        ${product.description ? `<p class="text-[0.8rem] font-light text-muted leading-relaxed">${product.description}</p>` : ''}
+        ${product.description ? `<p class="text-[0.8rem] font-light text-muted leading-relaxed">${escapeHtml(product.description)}</p>` : ''}
       </div>
 
       <!-- meta grid -->
       <div class="grid grid-cols-2 gap-[1px] bg-border border border-border">
         <div class="bg-main p-4">
           <div class="font-space text-[0.55rem] tracking-[0.2em] uppercase text-muted mb-1">Price</div>
-          <div class="font-bebas text-3xl text-lavender">$${parseFloat(product.price).toFixed(2)}</div>
+          <div class="font-bebas text-3xl text-lavender">$${escapeHtml(parseFloat(product.price).toFixed(2))}</div>
         </div>
         <div class="bg-main p-4">
           <div class="font-space text-[0.55rem] tracking-[0.2em] uppercase text-muted mb-1">In Stock</div>
-          <div class="font-bebas text-3xl ${product.stockQuantity < 5 ? 'text-red-300' : 'text-emerald-300'}">${product.stockQuantity}</div>
+          <div class="font-bebas text-3xl ${product.stockQuantity < 5 ? 'text-red-300' : 'text-emerald-300'}">${escapeHtml(product.stockQuantity)}</div>
         </div>
         <div class="bg-main p-4">
           <div class="font-space text-[0.55rem] tracking-[0.2em] uppercase text-muted mb-1">Cart Adds</div>
-          <div class="font-bebas text-2xl text-secondary">${product.totalCartAdds || 0}</div>
+          <div class="font-bebas text-2xl text-secondary">${escapeHtml(product.totalCartAdds || 0)}</div>
         </div>
         <div class="bg-main p-4">
           <div class="font-space text-[0.55rem] tracking-[0.2em] uppercase text-muted mb-1">Pop. Score</div>
-          <div class="font-bebas text-2xl text-line-bright">${parseFloat(product.popularityScore || 0).toFixed(1)}</div>
+          <div class="font-bebas text-2xl text-line-bright">${escapeHtml(parseFloat(product.popularityScore || 0).toFixed(1))}</div>
         </div>
       </div>
 
-      ${product.tags ? `<div class="flex flex-wrap gap-2">${product.tags.split(',').map(t => `<span class="px-3 py-1 border border-border text-[0.62rem] tracking-[0.15em] uppercase text-muted font-space">${t.trim()}</span>`).join('')}</div>` : ''}
+      ${product.tags ? `<div class="flex flex-wrap gap-2">${product.tags.split(',').map(t => `<span class="px-3 py-1 border border-border text-[0.62rem] tracking-[0.15em] uppercase text-muted font-space">${escapeHtml(t.trim())}</span>`).join('')}</div>` : ''}
     </div>
 
     <!-- CTA -->
     <div class="shrink-0 px-7 pb-7 pt-4 border-t border-border flex gap-3 bg-surface">
-      <button id="drawer-add-cart"
+      ${Number(product.stockQuantity) === 0
+        ? `<div class="flex-1">${waitlistButtonHtml(product.id, 'w-full py-4')}</div>`
+        : `<button id="drawer-add-cart"
         class="flex-1 relative overflow-hidden px-6 py-4 border border-secondary bg-secondary/10 text-line-bright text-[0.72rem] font-semibold tracking-[0.2em] uppercase
                hover:shadow-[0_0_30px_rgba(155,89,247,.35)] hover:bg-secondary/20 active:scale-95 transition-all duration-300 group">
         <div class="absolute inset-0 bg-gradient-to-r from-transparent via-line-bright/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out pointer-events-none"></div>
         ⬡ Add to Cart
-      </button>
+      </button>`}
     </div>`;
 
     content.querySelectorAll('.flex.gap-2 img').forEach(thumb => {
@@ -595,7 +613,7 @@ function openDetail(product) {
 
     document.getElementById('drawer-close').addEventListener('click', closeDetail);
     backdrop.addEventListener('click', closeDetail);
-    document.getElementById('drawer-add-cart').addEventListener('click', () => {
+    document.getElementById('drawer-add-cart')?.addEventListener('click', () => {
         addToCart(product);
     });
 }
@@ -611,7 +629,7 @@ function closeDetail() {
     drawer.classList.add('translate-x-full');
 }
 
-export async function addToCart(product) {
+export async function addToCart(product, quantity = 1) {
     if (!isAuthenticated() || !isTokenValid()) {
         showToast('Please log in to use the cart');
         return false;
@@ -621,9 +639,14 @@ export async function addToCart(product) {
         return false;
     }
 
+    if (!Number.isInteger(quantity) || quantity < 1) {
+        showToast('Please enter a valid quantity', 'error');
+        return false;
+    }
+
     const body = {
         productId: product.id || product.productId,
-        quantity: 1,
+        quantity,
     };
 
     try {
@@ -739,18 +762,18 @@ function renderCartDrawer() {
         : state.cart.map(item => `
             <div class="flex gap-4 px-7 py-5 border-b border-border hover:bg-surface2/50 transition-colors">
               <div class="w-16 h-16 shrink-0 bg-surface2 border border-border overflow-hidden flex items-center justify-center">
-                <img src="${item.mainImageUrl}" alt="${item.name}"
+                <img src="${escapeHtml(item.mainImageUrl)}" alt="${escapeHtml(item.name)}"
                class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 group-hover:brightness-110"
                loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'font-bebas text-6xl text-border\\'>⬡</span>'">
               </div>
               <div class="flex-1 min-w-0">
-                <div class="font-josefin text-[0.78rem] tracking-[0.1em] uppercase mb-1 truncate">${item.productName}</div>
-                <div class="text-lavender font-semibold">$${parseFloat(item.lineTotal).toFixed(2)}</div>
+                <div class="font-josefin text-[0.78rem] tracking-[0.1em] uppercase mb-1 truncate">${escapeHtml(item.productName)}</div>
+                <div class="text-lavender font-semibold">$${escapeHtml(parseFloat(item.lineTotal).toFixed(2))}</div>
                 <div class="flex items-center gap-2 mt-2">
-                  <button class="cart-qty-btn w-6 h-6 border border-border text-muted hover:border-secondary hover:text-line-bright flex items-center justify-center text-sm transition-all" data-id="${item.productId}" data-delta="-1">−</button>
-                  <span class="font-space text-[0.7rem] text-line-bright w-4 text-center">${item.quantity}</span>
-                  <button class="cart-qty-btn w-6 h-6 border border-border text-muted hover:border-secondary hover:text-line-bright flex items-center justify-center text-sm transition-all" data-id="${item.productId}" data-delta="1">+</button>
-                  <button class="cart-remove-btn ml-auto text-muted hover:text-red-300 transition-colors text-[0.7rem] tracking-widest uppercase" data-id="${item.productId}">Remove</button>
+                  <button class="cart-qty-btn w-6 h-6 border border-border text-muted hover:border-secondary hover:text-line-bright flex items-center justify-center text-sm transition-all" data-id="${escapeHtml(item.productId)}" data-delta="-1">−</button>
+                  <span class="font-space text-[0.7rem] text-line-bright w-4 text-center">${escapeHtml(item.quantity)}</span>
+                  <button class="cart-qty-btn w-6 h-6 border border-border text-muted hover:border-secondary hover:text-line-bright flex items-center justify-center text-sm transition-all" data-id="${escapeHtml(item.productId)}" data-delta="1">+</button>
+                  <button class="cart-remove-btn ml-auto text-muted hover:text-red-300 transition-colors text-[0.7rem] tracking-widest uppercase" data-id="${escapeHtml(item.productId)}">Remove</button>
                 </div>
               </div>
             </div>`).join('')}

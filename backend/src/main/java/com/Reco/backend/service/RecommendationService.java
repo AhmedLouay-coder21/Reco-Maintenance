@@ -33,6 +33,7 @@ public class RecommendationService {
     private final ReviewRepository reviewRepository;
     private final RecommendationStrategyFactory strategyFactory;
     private final OrderItemRepository orderItemRepository;
+    private final AccessControlService accessControlService;
 
     public void trackInteraction(Long userId, @Valid InteractionRequest request) {
 
@@ -52,6 +53,20 @@ public class RecommendationService {
 
         Interaction type = Interaction.valueOf(request.getInteractionType());
 
+        // CART_ADD is recorded authoritatively in CartService.addItem after the cart mutation succeeds,
+        // preventing pre-emptive/duplicate increments from existing frontend callers.
+        if (type == Interaction.CART_ADD) {
+            return;
+        }
+
+        recordInteractionAndRefreshPopularity(user, product, type);
+    }
+
+    public void recordCartAddInteraction(User user, Product product) {
+        recordInteractionAndRefreshPopularity(user, product, Interaction.CART_ADD);
+    }
+
+    private void recordInteractionAndRefreshPopularity(User user, Product product, Interaction type) {
         userInteractionRepository.save(UserInteraction.builder()
                 .user(user)
                 .product(product)
@@ -77,13 +92,14 @@ public class RecommendationService {
         productRepository.save(product);
 
         recommendationCacheRepository.deleteByUser(user);
-
     }
 
     public RecommendationListResponse getPersonalized(Long userId) {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        accessControlService.requireSelfOrAdmin(user);
 
         List<RecommendationCache> cached = recommendationCacheRepository
                 .findAllByUser(user);

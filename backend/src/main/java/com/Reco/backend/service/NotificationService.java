@@ -29,6 +29,7 @@ public class NotificationService {
         String message = switch (status) {
             case PENDING -> "Your order #" + order.getId() + " has been placed and is pending.";
             case COMPLETED -> "Your order #" + order.getId() + " has been completed.";
+            case CANCELLED -> "Your order #" + order.getId() + " has been cancelled because payment was not completed.";
         };
 
         save(order.getUser(), order, message, NotificationType.ORDER_STATUS, status);
@@ -37,6 +38,11 @@ public class NotificationService {
     public void notifyPaymentFailed(Order order) {
         String message = "Payment for order #" + order.getId() + " failed. Please try again.";
         save(order.getUser(), order, message, NotificationType.PAYMENT, order.getStatus());
+    }
+
+    /** MR-21: one WAITLIST notification when a product the customer waits for is back in stock. */
+    public void notifyWaitingList(User user, Product product) {
+        save(user, "Product " + product.getName() + " is back in stock.", NotificationType.WAITLIST);
     }
 
     @Transactional(readOnly = true)
@@ -91,6 +97,10 @@ public class NotificationService {
                 .build();
 
         notificationRepository.save(notification);
+    }
+
+    private void save(User user, String message, NotificationType type) {
+        save(user, null, message, type, null);
     }
 
     private User getCurrentUser() {
