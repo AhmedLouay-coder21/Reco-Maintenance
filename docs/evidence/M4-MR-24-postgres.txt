@@ -1,0 +1,31 @@
+﻿MR-24 — Adaptive: Flyway migration widening enum CHECK constraints and creating waiting_list_entries
+Evidence captured 30 Nov 2026 on PostgreSQL 16 (database: migtest)
+
+-- Apply V1 and V2
+DO
+DO
+
+-- Resulting constraints
+              conname              |                                                                      definition                                                                      
+-----------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------
+ notifications_order_status_check  | CHECK (((order_status)::text = ANY ((ARRAY['PENDING'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying])::text[])))
+ notifications_type_check          | CHECK (((type)::text = ANY ((ARRAY['ORDER_STATUS'::character varying, 'PAYMENT'::character varying, 'WAITLIST'::character varying])::text[])))
+ orders_status_check               | CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying])::text[])))
+ waiting_list_entries_status_check | CHECK (((status)::text = ANY ((ARRAY['WAITING'::character varying, 'NOTIFIED'::character varying])::text[])))
+(4 rows)
+
+ column_name |        data_type         | is_nullable |        column_default        
+-------------+--------------------------+-------------+------------------------------
+ id          | bigint                   | NO          | 
+ user_id     | bigint                   | NO          | 
+ product_id  | bigint                   | NO          | 
+ status      | character varying        | NO          | 'WAITING'::character varying
+ created_at  | timestamp with time zone | NO          | now()
+ notified_at | timestamp with time zone | YES         | 
+(6 rows)
+
+
+-- Idempotency: re-run both scripts
+DO
+DO
+
