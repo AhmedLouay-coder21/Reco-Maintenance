@@ -1,9 +1,9 @@
 import './style.css'
 import {
-  NAV_LINKS, FOOTER_LINKS, PRODUCTS
+  NAV_LINKS, FOOTER_LINKS
 } from './data/data.js'
 import {
-  Nav, Footer, ProductCard
+  Nav, Footer
 } from './components/components.js'
 import { Login } from './pages/login.js'
 import { HomeView } from './pages/home.js'
@@ -162,26 +162,6 @@ export function GenerateMain()
 
 document.getElementById('app').innerHTML = HomeView()
 
-
-// filter tabs
-const productsGrid = document.getElementById('products-grid')
-
-document.querySelectorAll('.ftab').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.ftab').forEach(b => {
-      b.classList.remove('border-secondary', 'text-line-bright', 'bg-secondary/10')
-      b.classList.add('border-border', 'text-muted')
-    })
-    btn.classList.add('border-secondary', 'text-line-bright', 'bg-secondary/10')
-    btn.classList.remove('border-border', 'text-muted')
-
-    const filter   = btn.dataset.filter
-    const filtered = filter === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.tag === filter)
-    productsGrid.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[1px] bg-border border border-border">${filtered.products.map(productCard).join('')}</div>`;
-    productsGrid.querySelectorAll('.group').forEach(el => obs.observe(el))
-  })
-})
-
 // scroll reveal
 const obs = new IntersectionObserver(entries => {
   entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis') })
@@ -209,12 +189,12 @@ document.addEventListener('mousemove', e => {
 })(performance.now())
 
 document.addEventListener('mouseover', e => {
-  if (e.target.closest('button, a, .ftab')) {
+  if (e.target.closest('button, a')) {
     ring.style.width = '60px'; ring.style.height = '60px'
   }
 })
 document.addEventListener('mouseout', e => {
-  if (e.target.closest('button, a, .ftab')) {
+  if (e.target.closest('button, a')) {
     ring.style.width = '36px'; ring.style.height = '36px'
   }
 })
