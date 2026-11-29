@@ -33,6 +33,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final CartService cartService;
     private final NotificationService notificationService;
+    private final WaitingListService waitingListService;
 
 
     public OrderResponse createOrder() {
@@ -159,10 +160,28 @@ public class OrderService {
     public void deleteOrder(Long orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+        restoreStockForUnpaidOrder(order);
         paymentRepository.findByOrder(order).ifPresent(paymentRepository::delete);
         List<OrderItem> items = orderItemRepository.findByOrder(order);
         orderItemRepository.deleteAll(items);
         orderRepository.delete(order);
+    }
+
+    /**
+     * MR-21 hook: stock held by a deleted unpaid order is returned and any
+     * waiting customers are notified. Completed orders do not return stock.
+     */
+    private void restoreStockForUnpaidOrder(Order order) {
+        if (order.getStatus() != OrderStatus.PENDING) {
+            return;
+        }
+        for (OrderItem item : orderItemRepository.findByOrder(order)) {
+            Product product = item.getProduct();
+            int previousStock = product.getStockQuantity();
+            product.setStockQuantity(previousStock + item.getQuantity());
+            productRepository.save(product);
+            waitingListService.notifyWaitingCustomers(product, previousStock);
+        }
     }
 
     private BigDecimal cartLineTotal(CartItem item) {

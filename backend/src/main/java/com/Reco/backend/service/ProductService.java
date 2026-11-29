@@ -25,6 +25,7 @@ public class ProductService {
     private final UserInteractionRepository userInteractionRepository;
     private final RecommendationCacheRepository recommendationCacheRepository;
     private final ProductSimilarityRepository productSimilarityRepository;
+    private final WaitingListService waitingListService;
 
     public ProductService(ProductRepository productRepository,
                           CategoryRepository categoryRepository,
@@ -33,7 +34,8 @@ public class ProductService {
                           ReviewRepository reviewRepository,
                           UserInteractionRepository userInteractionRepository,
                           RecommendationCacheRepository recommendationCacheRepository,
-                          ProductSimilarityRepository productSimilarityRepository) {
+                          ProductSimilarityRepository productSimilarityRepository,
+                          WaitingListService waitingListService) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.cartItemRepository = cartItemRepository;
@@ -42,6 +44,7 @@ public class ProductService {
         this.userInteractionRepository = userInteractionRepository;
         this.recommendationCacheRepository = recommendationCacheRepository;
         this.productSimilarityRepository = productSimilarityRepository;
+        this.waitingListService = waitingListService;
     }
 
     private ProductResponse toResponse(Product product) {
@@ -119,6 +122,8 @@ public class ProductService {
             throw new DuplicateProductException("Product " + request.getName() + " already exists");
         }
 
+        int previousStock = product.getStockQuantity();
+
         product.setName(request.getName());
         product.setDescription(request.getDescription());
         product.setMainImageUrl(request.getMainImageUrl());
@@ -130,6 +135,9 @@ public class ProductService {
 
         Product updated = productRepository.save(product);
 
+        // MR-21: only a 0 -> positive stock change notifies waiting customers.
+        waitingListService.notifyWaitingCustomers(updated, previousStock);
+
         return toResponse(updated);
     }
 
@@ -138,6 +146,7 @@ public class ProductService {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
+        waitingListService.deleteEntriesForProduct(product);
         cartItemRepository.deleteByProduct(product);
         orderItemRepository.deleteByProduct(product);
         reviewRepository.deleteByProduct(product);

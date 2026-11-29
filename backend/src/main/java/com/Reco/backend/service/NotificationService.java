@@ -39,6 +39,11 @@ public class NotificationService {
         save(order.getUser(), order, message, NotificationType.PAYMENT, order.getStatus());
     }
 
+    /** MR-21: one WAITLIST notification when a product the customer waits for is back in stock. */
+    public void notifyWaitingList(User user, Product product) {
+        save(user, "Product " + product.getName() + " is back in stock.", NotificationType.WAITLIST);
+    }
+
     @Transactional(readOnly = true)
     public List<NotificationResponse> getMyNotifications(boolean unreadOnly) {
         User user = getCurrentUser();
@@ -91,6 +96,10 @@ public class NotificationService {
                 .build();
 
         notificationRepository.save(notification);
+    }
+
+    private void save(User user, String message, NotificationType type) {
+        save(user, null, message, type, null);
     }
 
     private User getCurrentUser() {

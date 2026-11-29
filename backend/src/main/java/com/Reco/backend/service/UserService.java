@@ -32,6 +32,7 @@ public class UserService {
     private final NotificationRepository notificationRepository;
     private final CartRepository cartRepository;
     private final CartItemRepository cartItemRepository;
+    private final WaitingListService waitingListService;
 
     private UserResponse toResponse(User user) {
         return UserResponse.builder()
@@ -148,6 +149,7 @@ public class UserService {
         }
 
 
+        waitingListService.deleteEntriesForUser(user);
         recommendationCacheRepository.deleteByUser(user);
         notificationRepository.deleteByUser(user);
 
