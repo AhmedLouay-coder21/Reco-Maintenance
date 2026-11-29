@@ -3,6 +3,7 @@ import { Login } from './login.js';
 import { DashboardView } from './dashboard.js';
 import { showToast } from '../utils/alert.js';
 import { escapeHtml } from '../utils/html.js';
+import { bindWaitlistEvents, ensureWaitlistLoaded, syncWaitlistButtons, waitlistButtonHtml } from '../utils/waitlist.js';
 
 const token = () => localStorage.getItem('auth_token');
 
@@ -68,7 +69,9 @@ export async function ProductsView() {
     const app = document.getElementById('app');
     app.innerHTML = productsShell();
 
-    await Promise.all([fetchCategories(), fetchProducts(), loadCart()]);
+    bindWaitlistEvents();
+    await Promise.all([fetchCategories(), fetchProducts(), loadCart(), ensureWaitlistLoaded()]);
+    syncWaitlistButtons();
 
     // Make the hero visible using IntersectionObserver
     const obs = new IntersectionObserver(entries => {
@@ -411,11 +414,21 @@ export function productCard(p) {
         `<span class="${i < Math.round(rating) ? 'text-secondary' : 'text-border'} text-xs drop-shadow-[0_0_6px_#9b59f7]">${s}</span>`
     ).join('');
 
-    const badgeHtml = p.stockQuantity < 5
-        ? `<div class="absolute top-3 left-3 bg-red-500/80 border border-red-400/50 px-2 py-0.5 font-space text-[0.55rem] tracking-widest uppercase text-white">LOW STOCK</div>`
-        : p.totalCartAdds > 20
-            ? `<div class="absolute top-3 left-3 border border-secondary/40 bg-main/80 px-2 py-0.5 font-space text-[0.55rem] tracking-widest text-line-bright uppercase">Hot</div>`
-            : '';
+    const soldOut = Number(p.stockQuantity) === 0;
+    const badgeHtml = soldOut
+        ? `<div class="absolute top-3 left-3 bg-red-500/90 border border-red-400/50 px-2 py-0.5 font-space text-[0.55rem] tracking-widest uppercase text-white">SOLD OUT</div>`
+        : p.stockQuantity < 5
+            ? `<div class="absolute top-3 left-3 bg-red-500/80 border border-red-400/50 px-2 py-0.5 font-space text-[0.55rem] tracking-widest uppercase text-white">LOW STOCK</div>`
+            : p.totalCartAdds > 20
+                ? `<div class="absolute top-3 left-3 border border-secondary/40 bg-main/80 px-2 py-0.5 font-space text-[0.55rem] tracking-widest text-line-bright uppercase">Hot</div>`
+                : '';
+
+    const actionHtml = soldOut
+        ? waitlistButtonHtml(p.id || p.productId, 'w-full')
+        : `<button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest
+                        transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)] active:scale-95">
+             + Add
+           </button>`;
 
     return `
     <div class="product-reveal bg-main group overflow-hidden transition-colors duration-500 hover:bg-surface relative"
@@ -449,10 +462,7 @@ export function productCard(p) {
           <div>
             <span class="text-lg font-semibold text-lavender">$${parseFloat(p.price).toFixed(2)}</span>
           </div>
-          <button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest
-                         transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)] active:scale-95">
-            + Add
-          </button>
+          ${actionHtml}
         </div>
       </div>
 
@@ -466,6 +476,12 @@ function productListRow(p) {
     const stars = '★★★★★'.split('').map((s, i) =>
         `<span class="${i < Math.round(rating) ? 'text-secondary' : 'text-border'} text-xs">${s}</span>`
     ).join('');
+    const soldOut = Number(p.stockQuantity) === 0;
+    const actionHtml = soldOut
+        ? waitlistButtonHtml(p.id)
+        : `<button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)]">
+             + Add
+           </button>`;
 
     return `
     <div class="product-reveal bg-main hover:bg-surface transition-colors duration-400 flex gap-0 group relative"
@@ -482,14 +498,13 @@ function productListRow(p) {
         <div class="flex-1 min-w-0">
           <div class="font-space text-[0.55rem] tracking-[0.2em] text-secondary uppercase mb-0.5">${escapeHtml(categoryName(p.categoryId))}</div>
           <div class="font-bebas text-xl tracking-wider group-hover:text-line-bright transition-colors truncate">${escapeHtml(p.name)}</div>
+          ${soldOut ? `<div class="font-space text-[0.55rem] tracking-widest uppercase text-red-300 mt-1">SOLD OUT</div>` : ''}
           <div class="flex gap-0.5 mt-1">${stars}</div>
           ${p.description ? `<p class="text-[0.7rem] text-muted leading-relaxed mt-1 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
         </div>
         <div class="shrink-0 flex items-center gap-4">
           <span class="font-semibold text-lavender text-lg">$${parseFloat(p.price).toFixed(2)}</span>
-          <button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)]">
-            + Add
-          </button>
+          ${actionHtml}
         </div>
       </div>
       <!-- left accent -->
@@ -579,12 +594,14 @@ function openDetail(product) {
 
     <!-- CTA -->
     <div class="shrink-0 px-7 pb-7 pt-4 border-t border-border flex gap-3 bg-surface">
-      <button id="drawer-add-cart"
+      ${Number(product.stockQuantity) === 0
+        ? `<div class="flex-1">${waitlistButtonHtml(product.id, 'w-full py-4')}</div>`
+        : `<button id="drawer-add-cart"
         class="flex-1 relative overflow-hidden px-6 py-4 border border-secondary bg-secondary/10 text-line-bright text-[0.72rem] font-semibold tracking-[0.2em] uppercase
                hover:shadow-[0_0_30px_rgba(155,89,247,.35)] hover:bg-secondary/20 active:scale-95 transition-all duration-300 group">
         <div class="absolute inset-0 bg-gradient-to-r from-transparent via-line-bright/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out pointer-events-none"></div>
         ⬡ Add to Cart
-      </button>
+      </button>`}
     </div>`;
 
     content.querySelectorAll('.flex.gap-2 img').forEach(thumb => {
@@ -596,7 +613,7 @@ function openDetail(product) {
 
     document.getElementById('drawer-close').addEventListener('click', closeDetail);
     backdrop.addEventListener('click', closeDetail);
-    document.getElementById('drawer-add-cart').addEventListener('click', () => {
+    document.getElementById('drawer-add-cart')?.addEventListener('click', () => {
         addToCart(product);
     });
 }

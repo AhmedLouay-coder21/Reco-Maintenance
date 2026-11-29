@@ -3,6 +3,7 @@ import { Login } from './login.js';
 import { DashboardView } from './dashboard.js';
 import { showToast } from '../utils/alert.js';
 import { escapeHtml } from '../utils/html.js';
+import { bindWaitlistEvents, ensureWaitlistLoaded, syncWaitlistButtons, waitlistButtonHtml } from '../utils/waitlist.js';
 import { addToCart, bindCartEvents, cartWidget, loadCart } from './products.js';
 const state = {
   productId: null,
@@ -30,6 +31,8 @@ export async function ProductView() {
   }
 
   state.productId = id;
+  bindWaitlistEvents();
+  await ensureWaitlistLoaded();
   await loadProduct();
 }
 
@@ -139,6 +142,7 @@ async function loadProduct() {
 
     renderHero(product);
     renderProduct(product);
+    syncWaitlistButtons();
 
     await loadReviews(true);
     renderReviewForm();
@@ -159,7 +163,9 @@ function renderHero(product) {
     </div>
     <div class="flex flex-wrap items-center gap-4">
       <div class="text-[0.7rem] tracking-[0.25em] uppercase text-secondary">Cat #${escapeHtml(product.categoryId)}</div>
-      <div class="text-[0.7rem] tracking-[0.2em] uppercase text-muted">${escapeHtml(product.stockQuantity)} in stock</div>
+      <div class="text-[0.7rem] tracking-[0.2em] uppercase ${Number(product.stockQuantity) === 0 ? 'text-red-300' : 'text-muted'}">
+        ${Number(product.stockQuantity) === 0 ? 'Sold out' : `${escapeHtml(product.stockQuantity)} in stock`}
+      </div>
       <div class="flex items-center gap-2 text-[0.7rem] tracking-[0.2em] uppercase text-muted">
         <span class="text-secondary">${renderStars(product.avgRating)}</span>
         ${escapeHtml((Number(product.avgRating) || 0).toFixed(1))} avg
@@ -171,6 +177,8 @@ function renderHero(product) {
 function renderProduct(product) {
   const body = document.getElementById('product-body');
   if (!body) return;
+
+  const soldOut = Number(product.stockQuantity) === 0;
 
   const mainImg = product.mainImageUrl
     ? `<img src="${escapeHtml(product.mainImageUrl)}" alt="${escapeHtml(product.name)}" class="w-full h-full object-cover" loading="lazy">`
@@ -223,12 +231,15 @@ function renderProduct(product) {
             <input id="product-quantity" type="number" min="1" step="1" value="1"
               class="w-20 bg-main border border-border text-(--color-white) px-3 py-2 text-center outline-none focus:border-secondary">
           </label>
+          ${soldOut
+            ? waitlistButtonHtml(product.id, 'w-full px-6 py-4')
+            : `
           <button id="product-add-cart" class="w-full px-6 py-4 border border-secondary bg-secondary/10 text-line-bright text-[0.72rem] tracking-[0.2em] uppercase font-semibold hover:bg-secondary/20 hover:shadow-[0_0_25px_rgba(155,89,247,.35)] transition-all">
             Add to Cart
           </button>
           <button id="product-buy-now" class="w-full px-6 py-4 border border-line-bright bg-line-bright/10 text-line-bright text-[0.72rem] tracking-[0.2em] uppercase font-semibold hover:bg-line-bright/20 hover:shadow-[0_0_25px_rgba(120,238,200,.35)] transition-all">
             Buy Now → Payment
-          </button>
+          </button>`}
         </div>
       </div>
     </div>
