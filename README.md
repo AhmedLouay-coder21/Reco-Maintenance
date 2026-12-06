@@ -138,11 +138,11 @@ RECO is designed as a decoupled full-stack system:
 2. **Category & Stock:** Real-time stock control and product lifecycle management.
 3. **Order Processing:** Cart lifecycle, order persistence, and mock payment gateway routing.
 4. **Recommendation Engine:** Interaction tracking (clicks, adds) and multi-strategy algorithmic product suggestions.
-
 ---
 
 ## Maintenance milestones
 
 - [Milestone 4: Adaptive and Perfective Maintenance](docs/Milestone_4_Adaptive_Perfective.md)
-- [Maintenance log (MR-01 … MR-24)](docs/Maintenance_Log.md)
+- [Change requests CR-01 … CR-03 (cancel order, discount, AI chat with actions)](docs/Change_Requests.md) — CR-03 implemented, CR-01/CR-02 planned
+- [Maintenance log (MR-01 … MR-24, planned CR-01 … CR-03)](docs/Maintenance_Log.md)
 - Screenshots and evidence: `docs/evidence/`
