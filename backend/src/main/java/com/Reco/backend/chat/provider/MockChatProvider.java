@@ -18,7 +18,11 @@ public class MockChatProvider implements ChatProvider {
     private static final Pattern QUANTITY =
             Pattern.compile("(?:quantity|qty|buy|get|add)\\s+(\\d+)|(\\d+)\\s*(?:x|×|units?)", Pattern.CASE_INSENSITIVE);
     private static final Pattern MAX_PRICE =
-            Pattern.compile("(?:under|below|less than)\\s*(\\d+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?:under|below|less than|up to|at most)\\s*(\\d+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern MIN_PRICE =
+            Pattern.compile("(?:above|over|more than|greater than|at least)\\s*(\\d+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EXACT_PRICE =
+            Pattern.compile("(?:with|at|for|priced at|price of)\\s*(\\d+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE);
 
     private static final Set<String> STOP_WORDS = Set.of(
             "add", "added", "remove", "cart", "to", "my", "the", "please", "order", "orders",
@@ -66,6 +70,14 @@ public class MockChatProvider implements ChatProvider {
         if (price.find()) {
             args.put("maxPrice", Double.parseDouble(price.group(1)));
         }
+        price = MIN_PRICE.matcher(text);
+        if (price.find()) {
+            args.put("minPrice", Double.parseDouble(price.group(1)));
+        }
+        price = EXACT_PRICE.matcher(text);
+        if (price.find()) {
+            args.put("exactPrice", Double.parseDouble(price.group(1)));
+        }
         return ProviderReply.tool("search_products", args);
     }
 
@@ -98,7 +110,7 @@ public class MockChatProvider implements ChatProvider {
 
     private static String extractQuery(String text) {
         String query = Arrays.stream(text.toLowerCase(Locale.ROOT).split("[^a-zA-Z0-9]+"))
-                .filter(word -> word.length() > 1 && !STOP_WORDS.contains(word))
+                .filter(word -> word.length() > 1 && !word.matches("\\d+(?:\\.\\d+)?") && !STOP_WORDS.contains(word))
                 .reduce((a, b) -> a + " " + b)
                 .orElse("");
         return query.isEmpty() ? text : query;

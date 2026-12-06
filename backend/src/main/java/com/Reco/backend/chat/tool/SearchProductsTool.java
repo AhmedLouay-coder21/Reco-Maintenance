@@ -25,14 +25,16 @@ public class SearchProductsTool implements ChatTool {
 
     @Override
     public String description() {
-        return "Find products in the RECO catalogue by keyword or maximum price.";
+        return "Find products in the RECO catalogue by keyword, a maximum price, a minimum price, or an exact price.";
     }
 
     @Override
     public Map<String, Object> parameters() {
         return Map.of("type", "object", "properties", Map.of(
                 "query", Map.of("type", "string", "description", "Keywords from the product name, tags or description"),
-                "maxPrice", Map.of("type", "number", "description", "Optional maximum price")));
+                "maxPrice", Map.of("type", "number", "description", "Optional maximum price"),
+                "minPrice", Map.of("type", "number", "description", "Optional minimum price"),
+                "exactPrice", Map.of("type", "number", "description", "Optional exact price")));
     }
 
     @Override
@@ -44,12 +46,20 @@ public class SearchProductsTool implements ChatTool {
     public ToolResult execute(Map<String, Object> args, User user) {
         String query = ToolArgs.text(args, "query").toLowerCase(Locale.ROOT);
         BigDecimal maxPrice = ToolArgs.price(args, "maxPrice");
+        BigDecimal minPrice = ToolArgs.price(args, "minPrice");
+        BigDecimal exactPrice = ToolArgs.price(args, "exactPrice");
 
         List<Long> sourceIds = new ArrayList<>();
         StringBuilder details = new StringBuilder();
         int count = 0;
         for (Product product : productRepository.findAll()) {
             if (maxPrice != null && product.getPrice().compareTo(maxPrice) > 0) {
+                continue;
+            }
+            if (minPrice != null && product.getPrice().compareTo(minPrice) < 0) {
+                continue;
+            }
+            if (exactPrice != null && product.getPrice().compareTo(exactPrice) != 0) {
                 continue;
             }
             if (!query.isEmpty() && !matches(product, query)) {

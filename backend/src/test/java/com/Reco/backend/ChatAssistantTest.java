@@ -86,6 +86,7 @@ class ChatAssistantTest {
     private User alice;
     private User bob;
     private Product mouse;
+    private Product keyboard;
 
     @BeforeEach
     void setUp() {
@@ -105,6 +106,10 @@ class ChatAssistantTest {
                 .name("Wireless Mouse").description("Ergonomic wireless mouse")
                 .mainImageUrl("mouse.png").price(new BigDecimal("10.00"))
                 .stockQuantity(5).tags("electronics,mouse").category(category).build());
+        keyboard = productRepository.save(Product.builder()
+                .name("Premium Keyboard").description("Mechanical keyboard")
+                .mainImageUrl("keyboard.png").price(new BigDecimal("120.00"))
+                .stockQuantity(3).tags("electronics,keyboard").category(category).build());
     }
 
     @AfterEach
@@ -143,6 +148,16 @@ class ChatAssistantTest {
         assertThat(reply.get("sources")).hasSize(1);
         assertThat(reply.get("sources").get(0).get("name").asText()).isEqualTo("Wireless Mouse");
         assertThat(reply.get("pendingAction").isNull()).isTrue();
+    }
+
+    @Test
+    void priceOnlySearchesDoNotBecomeProductNameQueries() throws Exception {
+        assertThat(json(send(alice, "find something under 50")).get("reply").asText())
+                .contains(mouse.getName()).doesNotContain(keyboard.getName());
+        assertThat(json(send(alice, "find something above 110")).get("reply").asText())
+                .contains(keyboard.getName()).doesNotContain(mouse.getName());
+        assertThat(json(send(alice, "find something with 120")).get("reply").asText())
+                .contains(keyboard.getName()).doesNotContain(mouse.getName());
     }
 
     @Test
