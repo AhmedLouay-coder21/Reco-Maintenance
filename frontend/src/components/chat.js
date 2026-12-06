@@ -1,4 +1,4 @@
-// CR-03: floating assistant widget. All model text is escaped (MR-09) and
+// CR-03: navigation-triggered assistant panel. All model text is escaped (MR-09) and
 // state-changing results are only executed after an explicit Confirm click.
 import { escapeHtml } from '../utils/escape.js';
 import { isAuthenticated, getUserRole } from '../api/auth.js';
@@ -10,13 +10,13 @@ import {
 let sessionId = null;
 let messages = [];
 let busy = false;
+let assistantPending = false;
 
 export function ChatWidget() {
     return `
-    <div id="chat-widget" class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-[80] flex flex-col items-end gap-3">
       <section id="chat-panel"
-        class="hidden w-[min(92vw,22rem)] h-[min(70vh,32rem)] flex-col overflow-hidden border border-secondary/40 bg-void/95 shadow-[0_0_40px_rgba(155,89,247,.22)] backdrop-blur">
-        <header class="flex items-center justify-between border-b border-secondary/30 px-4 py-3">
+        class="fixed top-20 right-4 sm:right-6 z-[90] hidden h-[min(70vh,32rem)] max-h-[calc(100dvh-6rem)] w-[min(92vw,22rem)] max-w-[calc(100vw-2rem)] min-h-0 flex-col overflow-hidden border border-secondary/40 bg-void/95 shadow-[0_0_40px_rgba(155,89,247,.22)] backdrop-blur">
+        <header class="flex shrink-0 items-center justify-between border-b border-secondary/30 px-4 py-3">
           <div>
             <p class="font-bebas tracking-[0.18em] text-[1.1rem] text-line-bright">RECO ASSISTANT</p>
             <p class="font-josefin text-[0.6rem] uppercase tracking-[0.14em] text-secondary">Ask · Discover · Act</p>
@@ -28,11 +28,12 @@ export function ChatWidget() {
               class="text-lg leading-none text-line-bright/70 hover:text-secondary">×</button>
           </div>
         </header>
-        <p class="border-b border-secondary/20 px-4 py-2 font-josefin text-[0.62rem] leading-relaxed text-line-bright/60">
+        <p class="shrink-0 border-b border-secondary/20 px-4 py-2 font-josefin text-[0.62rem] leading-relaxed text-line-bright/60">
           I can look up products and make changes for you — but I always ask before changing anything.
         </p>
-        <div id="chat-log" class="flex-1 space-y-3 overflow-y-auto px-4 py-3 font-josefin text-[0.76rem]"></div>
-        <form id="chat-form" class="flex items-center gap-2 border-t border-secondary/30 px-3 py-3">
+        <div id="chat-log" role="log" aria-live="polite"
+          class="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 font-josefin text-[0.76rem]"></div>
+        <form id="chat-form" class="flex shrink-0 items-center gap-2 border-t border-secondary/30 px-3 py-3">
           <input id="chat-input" type="text" maxlength="1000" autocomplete="off"
             placeholder="Ask about products or your cart…"
             class="min-w-0 flex-1 border border-secondary/30 bg-surface/60 px-3 py-2 font-josefin text-[0.76rem] text-white outline-none focus:border-secondary" />
@@ -40,11 +41,7 @@ export function ChatWidget() {
             class="border border-secondary/60 px-3 py-2 font-josefin text-[0.65rem] uppercase tracking-[0.14em] text-secondary hover:bg-secondary/10">Send</button>
         </form>
       </section>
-      <button id="chat-toggle" type="button" aria-label="Open RECO assistant"
-        class="group flex items-center gap-2 rounded-full border border-secondary/60 bg-void/90 px-4 py-3 font-josefin text-[0.68rem] uppercase tracking-[0.16em] text-secondary shadow-[0_0_22px_rgba(155,89,247,.25)] transition-all hover:bg-secondary/10">
-        <span class="text-base leading-none">✦</span><span>Ask RECO</span>
-      </button>
-    </div>`;
+    `;
 }
 
 export function initChatWidget() {
@@ -67,12 +64,14 @@ export function initChatWidget() {
 
 function bind() {
     const panel = document.getElementById('chat-panel');
-    const toggle = document.getElementById('chat-toggle');
     const form = document.getElementById('chat-form');
-    const input = document.getElementById('chat-input');
     const log = document.getElementById('chat-log');
 
-    toggle.addEventListener('click', () => setOpen(panel.classList.contains('hidden')));
+    document.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('#chat-toggle')) {
+            setOpen(panel.classList.contains('hidden'));
+        }
+    });
     document.getElementById('chat-close').addEventListener('click', () => setOpen(false));
     document.getElementById('chat-clear').addEventListener('click', clearConversation);
     form.addEventListener('submit', send);
@@ -89,6 +88,12 @@ function bind() {
         }
     });
 
+    window.addEventListener('resize', () => {
+        if (!panel.classList.contains('hidden') && isNearBottom(log)) {
+            scrollToBottom();
+        }
+    });
+
     render();
 }
 
@@ -96,8 +101,12 @@ function setOpen(open) {
     const panel = document.getElementById('chat-panel');
     if (!panel) return;
     panel.classList.toggle('hidden', !open);
+    panel.classList.toggle('flex', open);
+    document.querySelectorAll('#chat-toggle').forEach(toggle => {
+        toggle.setAttribute('aria-expanded', String(open));
+    });
     if (open) {
-        document.getElementById('chat-input').focus();
+        requestAnimationFrame(() => document.getElementById('chat-input')?.focus());
         scrollToBottom();
     }
 }
@@ -115,11 +124,14 @@ async function send(event) {
     const text = input.value.trim();
     if (!text) return;
     input.value = '';
+    messages.push({ role: 'USER', content: text });
+    assistantPending = true;
     setBusy(true);
+    render();
     try {
         const result = await sendChatMessage(sessionId, text);
         sessionId = result.sessionId;
-        messages.push({ role: 'USER', content: text });
+        assistantPending = false;
         messages.push({
             role: 'ASSISTANT',
             content: result.reply,
@@ -127,6 +139,8 @@ async function send(event) {
         });
         render();
     } catch (error) {
+        assistantPending = false;
+        render();
         showToast(error.message || 'The assistant is unavailable right now', 'error');
     } finally {
         setBusy(false);
@@ -184,6 +198,7 @@ async function clearConversation() {
         if (sessionId) await deleteChatSession(sessionId);
         sessionId = null;
         messages = [];
+        assistantPending = false;
         render();
         showToast('Conversation cleared');
     } catch (error) {
@@ -202,23 +217,33 @@ function render() {
         </p>`;
         return;
     }
-    log.innerHTML = messages.map(message => {
+    const shouldScroll = isNearBottom(log);
+    const messageMarkup = messages.map(message => {
         const mine = message.role === 'USER';
         const alignment = mine ? 'items-end' : 'items-start';
         const bubble = mine
             ? 'border-secondary/25 bg-secondary/10'
             : 'border-secondary/40 bg-surface/50';
-        let html = `<div class="flex ${alignment}">
-            <div class="max-w-[94%] border ${bubble} px-3 py-2">
+        let html = `<div class="flex min-w-0 ${alignment}">
+            <div class="min-w-0 max-w-[94%] border ${bubble} px-3 py-2">
               <p class="mb-1 font-josefin text-[0.57rem] uppercase tracking-[0.16em] text-secondary">${mine ? 'You' : 'RECO'}</p>
-              <div class="whitespace-pre-wrap break-words text-line-bright">${escapeHtml(message.content)}</div>`;
+              <div class="min-w-0 whitespace-pre-wrap break-words text-line-bright">${escapeHtml(message.content)}</div>`;
         if (message.pendingAction) {
             html += actionCard(message.pendingAction);
         }
         html += `</div></div>`;
         return html;
     }).join('');
-    scrollToBottom();
+    const pendingMarkup = assistantPending
+        ? `<div class="flex items-start"><div class="border border-secondary/40 bg-surface/50 px-3 py-2">
+            <p class="mb-1 font-josefin text-[0.57rem] uppercase tracking-[0.16em] text-secondary">RECO</p>
+            <p class="text-line-bright/70">Thinking…</p>
+          </div></div>`
+        : '';
+    log.innerHTML = messageMarkup + pendingMarkup;
+    if (shouldScroll) {
+        scrollToBottom();
+    }
 }
 
 function actionCard(action) {
@@ -235,7 +260,15 @@ function actionCard(action) {
       </div>`;
 }
 
+function isNearBottom(log) {
+    return log.scrollHeight - log.scrollTop - log.clientHeight <= 64;
+}
+
 function scrollToBottom() {
     const log = document.getElementById('chat-log');
-    if (log) log.scrollTop = log.scrollHeight;
+    if (log) {
+        requestAnimationFrame(() => {
+            log.scrollTop = log.scrollHeight;
+        });
+    }
 }

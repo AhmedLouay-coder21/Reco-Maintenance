@@ -3,6 +3,7 @@ import { showToast } from '../utils/alert.js';
 import { PaymentView } from './payment.js';
 import { confirmDialog } from '../utils/confirm.js';
 import { escapeHtml } from '../utils/escape.js';
+import { ChatToggleButton } from '../components/components.js';
 
 const token = () => localStorage.getItem('auth_token');
 
@@ -133,6 +134,9 @@ function AdminShell() {
 function CustomerShell() {
     const name = getUserFirstName();
     const initial = name[0].toUpperCase();
+    const assistantToggle = getUserRole() === 'CUSTOMER'
+      ? ChatToggleButton(`w-full ${navItemBaseClass} ${navItemInactiveClass}`, true)
+      : '';
     return `
   <div id="dash-root" class="min-h-screen flex bg-main text-(--color-white) font-josefin">
     <aside class="w-[220px] min-h-screen flex-shrink-0 bg-surface border-r border-border flex flex-col sticky top-0 h-screen overflow-y-auto max-md:w-16">
@@ -140,6 +144,7 @@ function CustomerShell() {
         RECO<span class="block text-[0.65rem] tracking-[0.25em] text-muted mt-0.5 max-md:hidden">My Channel</span>
       </div>
       <nav class="flex-1 py-4">
+        ${assistantToggle}
         <div class="${navSectionClass}">Discover</div>
         <div class="${navItemBaseClass} ${navItemActiveClass}" data-panel="recs"><span class="text-[1rem] w-4 text-center">◎</span><span class="max-md:hidden">For You</span></div>
         <div class="${navSectionClass}">My Account</div>
