@@ -29,12 +29,12 @@ export const register = async (creds) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(creds)
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
     if (!res.ok)
     {
-        throw new Error(data.message || "Registration failed");
+        throw new Error(data?.message || `Registration failed (${res.status})`);
     }
-    localStorage.setItem("id", data.id);
+    localStorage.setItem("id", data.userId);
     localStorage.setItem("auth_token", data.accessToken);
     localStorage.setItem("firstName", data.firstName);
     localStorage.setItem("lastName", data.lastName);
@@ -56,13 +56,13 @@ export async function api(path, opts = {}) {
     // Attempt to parse JSON body (some responses may be empty)
     const data = await res.json().catch(() => null);
 
-    // If token is invalid or expired, clear local auth state
-    // this line is commented because for this moment some parts of the backend isnt completed yet
-    // and it throws 401 or 403 statues code which leads to cookies deletion 
-    // if (res.status === 401 || res.status === 403) {
-    //     ['auth_token','firstName','lastName','role','user_id'].forEach(k => localStorage.removeItem(k));
-    //     throw new Error(data?.message || `${res.status} ${res.statusText}`);
-    // }
+    // An in-memory local database is reset whenever the backend restarts.
+    // Clear tokens that no longer map to a user instead of leaving protected
+    // features (such as chat) in a permanent forbidden state.
+    if (res.status === 401 || res.status === 403) {
+        ['auth_token', 'firstName', 'lastName', 'role', 'user_id', 'id'].forEach(k => localStorage.removeItem(k));
+        throw new Error('Your session has expired. Please sign in again.');
+    }
 
     if (!res.ok) {
         throw new Error(data?.message || `${res.status} ${res.statusText}`);
