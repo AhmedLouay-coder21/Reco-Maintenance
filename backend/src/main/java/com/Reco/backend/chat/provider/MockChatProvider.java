@@ -30,7 +30,8 @@ public class MockChatProvider implements ChatProvider {
             "products", "show", "find", "for", "under", "below", "with", "of", "some", "a",
             "an", "is", "are", "do", "you", "have", "get", "buy", "give", "list", "what",
             "which", "id", "quantity", "qty", "units", "unit", "x", "something", "anything",
-            "any", "available", "cheap", "looking", "recommend", "suggest");
+            "any", "available", "cheap", "looking", "recommend", "suggest", "above", "over",
+            "more", "than", "greater", "at", "least", "up", "most", "priced", "price");
 
     @Override
     public ProviderReply respond(String systemPrompt, String userMessage, List<ToolDefinition> tools) {
