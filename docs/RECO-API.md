@@ -924,6 +924,94 @@ Uses Strategy pattern:
 
 ---
 
+## Chat Module (CR-03)
+
+**Base:** `/api/v1/chat` — **all endpoints require the `CUSTOMER` role**. Every tool is customer-scoped; state-changing tools never execute from a chat message alone.
+
+### POST `/api/v1/chat/messages`
+Send a message. A read-only tool (catalogue search, product details, recommendations, own orders) runs immediately; a write tool returns a pending action.
+
+**Request:**
+```json
+{ "sessionId": 1, "message": "add 2 of Wireless Mouse to cart" }
+```
+`sessionId` is optional — omit it to start a new session. `message` is required, max 1000 characters.
+
+**Response** `200 OK`:
+```json
+{
+  "sessionId": 1,
+  "messageId": 12,
+  "reply": "I can do that — please confirm: Add 2 × Wireless Mouse to your cart",
+  "sources": [],
+  "pendingAction": {
+    "id": 7,
+    "tool": "add_to_cart",
+    "summary": "Add 2 × Wireless Mouse to your cart",
+    "status": "PENDING_CONFIRMATION",
+    "expiresAt": "2026-12-06T14:05:00Z",
+    "idempotencyKey": "6e4b…"
+  },
+  "createdAt": "2026-12-06T14:00:00Z"
+}
+```
+
+### GET `/api/v1/chat/sessions/{sessionId}/messages`
+Own session history. `404` for another customer's session.
+
+### DELETE `/api/v1/chat/sessions/{sessionId}`
+`204`. Removes messages and pending actions.
+
+### POST `/api/v1/chat/actions/{actionId}/confirm`
+Executes a pending action through the existing service layer. The `idempotencyKey` must match the one returned with the action; replaying it returns the original result without repeating the action.
+
+**Request:** `{ "idempotencyKey": "6e4b…" }`
+
+**Response** `200 OK`:
+```json
+{
+  "actionId": 7,
+  "status": "EXECUTED",
+  "summary": "Add 2 × Wireless Mouse to your cart",
+  "details": "Done — 2 × Wireless Mouse is in your cart. Your cart now holds 2 item(s).",
+  "relatedEntityType": "cart",
+  "relatedEntityId": 1
+}
+```
+
+### DELETE `/api/v1/chat/actions/{actionId}`
+`204`. Discards a pending action (`CANCELLED`); nothing is executed.
+
+### Available tools
+
+| Tool | Kind | Effect |
+|---|---|---|
+| `search_products`, `get_product_details`, `get_recommendations` | Read | Grounded catalogue answers with product source links |
+| `get_my_orders` | Read | Caller's own orders only |
+| `add_to_cart`, `remove_from_cart` | Write, confirm | Existing cart services, quantity 1–10 |
+| `create_order` | Write, confirm | Creates a `PENDING` order; payment stays on the payment page |
+| `cancel_order` | Write, confirm | Caller's own pending order, stock returned |
+| `join_waitlist` | Write, confirm | Existing waiting-list checks |
+
+No tool can process payments, issue refunds, change prices/stock, access another customer's data or call an admin endpoint. `RECO_CHAT_ACTIONS_ENABLED=false` removes every write tool from the model's tool list.
+
+### Configuration
+
+| Property | Env var | Default |
+|---|---|---|
+| `app.chat.provider` | `RECO_CHAT_PROVIDER` | `mock` |
+| `app.chat.base-url` | `RECO_CHAT_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `app.chat.api-key` | `RECO_CHAT_API_KEY` | — (Gemini key, required for `http`, server-side only) |
+| `app.chat.model` | `RECO_CHAT_MODEL` | `gemini-3.5-flash-lite` |
+| `app.chat.timeout-ms` | `RECO_CHAT_TIMEOUT_MS` | `5000` |
+| `app.chat.rate-limit-per-minute` | `RECO_CHAT_RATE_LIMIT` | `10` |
+| `app.chat.actions.enabled` | `RECO_CHAT_ACTIONS_ENABLED` | `true` |
+| `app.chat.confirmation-ttl-minutes` | `RECO_CHAT_ACTION_TTL` | `5` |
+| `app.chat.actions.max-quantity` | `RECO_CHAT_MAX_QUANTITY` | `10` |
+| `app.chat.actions.max-order-total` | `RECO_CHAT_MAX_ORDER_TOTAL` | `1000.00` |
+
+---
+
 ## Seed Data
 
 A default admin account is seeded on startup:
