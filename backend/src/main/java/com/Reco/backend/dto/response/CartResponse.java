@@ -20,4 +20,6 @@ public class CartResponse {
     private List<CartItemResponse> items;
     private int totalQuantity;
     private BigDecimal subtotal;
+    private BigDecimal discountAmount;
+    private String discountCode;
 }

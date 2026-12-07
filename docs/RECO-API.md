@@ -478,6 +478,92 @@ Clear the entire cart.
 
 ---
 
+## Discount Module
+
+**Base:** `/api/v1/discounts`
+
+All codes are stored upper-case and compared case-insensitively. The preview endpoint is rate-limited per user (default 20 requests/minute); exceeding it returns `400` with a "Too many discount code checks" message. Failures never reveal whether another code exists.
+
+### POST `/api/v1/discounts/validate`
+Preview a code against the current user's cart. See `CR-02` / MR-26.
+
+**Controller:** `DiscountController.java`
+
+**🔒 CUSTOMER only**
+
+**Request:**
+```json
+{
+  "code": "SAVE10"
+}
+```
+
+**Response** `200 OK` (an ineligible code still returns `200`, with `eligible: false`):
+```json
+{
+  "code": "SAVE10",
+  "type": "PERCENT",
+  "value": 10,
+  "subtotal": 59.98,
+  "discountAmount": 6.00,
+  "totalAmount": 53.98,
+  "eligible": true,
+  "message": "10% off your order"
+}
+```
+
+---
+
+### POST `/api/v1/discounts`
+Create a discount code.
+
+**Controller:** `DiscountController.java`
+
+**🔒 ADMIN only**
+
+**Request:**
+```json
+{
+  "code": "SAVE10",
+  "type": "PERCENT",
+  "value": 10,
+  "minSubtotal": 0,
+  "maxDiscountAmount": null,
+  "startsAt": null,
+  "endsAt": null,
+  "usageLimit": null,
+  "active": true
+}
+```
+
+**Response** `201 Created` — a `DiscountResponse` with `redemptionCount: 0`.
+
+---
+
+### GET `/api/v1/discounts`
+List codes (newest first) with redemption counts.
+
+**Controller:** `DiscountController.java`
+
+**🔒 ADMIN only**
+
+**Response** `200 OK` — array of `DiscountResponse`.
+
+---
+
+### PUT `/api/v1/discounts/{id}`
+Update a code's definition, window, limits or active flag. There is no hard delete.
+
+**Controller:** `DiscountController.java`
+
+**🔒 ADMIN only**
+
+Omitted fields are left unchanged.
+
+**Response** `200 OK` — the updated `DiscountResponse`.
+
+---
+
 ## Order Module
 
 **Base:** `/api/v1/orders`
@@ -489,12 +575,24 @@ Create an order from the current user's cart.
 
 **🔒 CUSTOMER only**
 
+**Request** (optional; omit the body or send `{}` for no discount):
+```json
+{
+  "discountCode": "SAVE10"
+}
+```
+
+The discount is validated and redeemed atomically with the order. An ineligible code returns `400` with the same message as the preview and leaves stock, orders and redemptions unchanged.
+
 **Response** `201 Created`:
 ```json
 {
   "id": 1,
   "userId": 1,
-  "totalAmount": 59.98,
+  "subtotal": 59.98,
+  "discountAmount": 6.00,
+  "discountCode": "SAVE10",
+  "totalAmount": 53.98,
   "status": "PENDING",
   "createdAt": "2026-05-17T00:00:00Z",
   "items": [
@@ -508,6 +606,8 @@ Create an order from the current user's cart.
   ]
 }
 ```
+
+`totalAmount` remains the final payable amount. Historical orders created before Flyway V3 are returned with `subtotal = totalAmount`, `discountAmount = 0` and `discountCode = null`.
 
 ---
 

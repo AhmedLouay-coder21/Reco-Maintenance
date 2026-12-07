@@ -164,8 +164,8 @@ GET /api/v1/users/{user_id}/orders
 POST /api/v1/users/{user_id}/orders
 • Create order from cart
 • Action: Create ORDER + ORDER_ITEMS from CART_ITEMS, then clear cart
-• Input: {} (uses existing cart items)
-• Returns: {id, user_id, total_amount, status: "Pending", items: [{product_id, quantity, price_at_purchase}], created_at}
+• Input: {} (uses existing cart items) or {discountCode: "SAVE10"} (MR-26)
+• Returns: {id, user_id, subtotal, discount_amount, discount_code, total_amount, status: "Pending", items: [{product_id, quantity, price_at_purchase}], created_at}
 
 GET /api/v1/orders/{id}
 • Get order details
@@ -357,9 +357,36 @@ GET /api/v1/products/{product_id}/frequently-bought-together
 
 ---
 
+## 16. DISCOUNT ENDPOINTS (4 endpoints) (MR-26 / CR-02)
+
+POST /api/v1/discounts/validate (CUSTOMER)
+• Preview a code against the current user's cart (rate-limited: 20 checks/minute per user)
+• Input: {code: "SAVE10"}
+• Returns: {code, type, value, subtotal, discountAmount, totalAmount, eligible, message}
+• An ineligible code returns 200 with eligible: false and a human-readable message
+• Error: 400 Bad Request (validation or rate limit)
+
+POST /api/v1/discounts (ADMIN ONLY)
+• Create a percentage or fixed-amount code
+• Input: {code, type: PERCENT|FIXED, value, minSubtotal?, maxDiscountAmount?, startsAt?, endsAt?, usageLimit?, active?}
+• Returns: {id, code, type, value, minSubtotal, maxDiscountAmount, startsAt, endsAt, usageLimit, redemptionCount, active, createdAt}
+• Status: 201 Created
+• Error: 400 Bad Request (duplicate code or invalid definition)
+
+GET /api/v1/discounts (ADMIN ONLY)
+• List codes with redemption counts (newest first)
+• Returns: array of discount objects
+
+PUT /api/v1/discounts/{id} (ADMIN ONLY)
+• Update a code's limits, window or active flag (no hard delete)
+• Input: same optional fields as create
+• Returns: updated discount object
+
+---
+
 ## SUMMARY
 
-**Total Endpoints: 57**
+**Total Endpoints: 61**
 
 | Section | Count |
 |---------|-------|
@@ -378,3 +405,4 @@ GET /api/v1/products/{product_id}/frequently-bought-together
 | Reviews | 6 |
 | Recommendations | 5 |
 | Frequently Bought Together | 1 |
+| Discount | 4 |

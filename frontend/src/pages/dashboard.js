@@ -955,11 +955,13 @@ async function loadCustomerOrders() {
       <div class="flex items-center justify-between mb-4"><div class="font-bebas text-[1.1rem] tracking-[0.2em] text-line-bright">My Orders (${orders.length})</div></div>
       <div class="${tableWrapClass}">
         <table class="${tableClass}">
-          <thead><tr><th class="${thClass}">Order ID</th><th class="${thClass}">Total</th><th class="${thClass}">Status</th><th class="${thClass}">Date</th><th class="${thClass}">Details</th></tr></thead>
+          <thead><tr><th class="${thClass}">Order ID</th><th class="${thClass}">Subtotal</th><th class="${thClass}">Discount</th><th class="${thClass}">Total</th><th class="${thClass}">Status</th><th class="${thClass}">Date</th><th class="${thClass}">Details</th></tr></thead>
           <tbody>
             ${orders.map(o => `
               <tr>
                 <td class="${tdClass}">#${o.id}</td>
+                <td class="${tdClass}">$${fmtMoney(o.subtotal ?? o.totalAmount)}</td>
+                <td class="${tdClass} text-emerald-300">${o.discountCode ? `-$${fmtMoney(o.discountAmount)} (${escapeHtml(o.discountCode)})` : '—'}</td>
                 <td class="${tdClass}">$${fmtMoney(o.totalAmount)}</td>
                 <td class="${tdClass}">${statusPill(o.status)}</td>
                 <td class="${tdClass}">${fmtDate(o.createdAt)}</td>
@@ -977,7 +979,12 @@ async function loadCustomerOrders() {
             <div class="relative w-[min(520px,95vw)] max-h-[90vh] overflow-y-auto border border-border bg-surface2 p-7">
               <button class="absolute top-3.5 right-3.5 text-muted text-xl hover:text-line-bright" onclick="document.getElementById('modal-bg').remove()">✕</button>
               <div class="font-bebas text-[1.3rem] tracking-[0.2em] text-line-bright mb-5">Order #${escapeHtml(order.id)}</div>
-              <div class="mb-4">${statusPill(order.status)} · $${fmtMoney(order.totalAmount)} · ${fmtDate(order.createdAt)}</div>
+              <div class="mb-4">${statusPill(order.status)} · ${fmtDate(order.createdAt)}</div>
+              <div class="mb-4 grid gap-1.5 text-[0.72rem] tracking-[0.1em] uppercase">
+                <div class="flex justify-between text-muted"><span>Subtotal</span><span>$${fmtMoney(order.subtotal ?? order.totalAmount)}</span></div>
+                ${order.discountCode ? `<div class="flex justify-between text-emerald-300"><span>Discount (${escapeHtml(order.discountCode)})</span><span>-$${fmtMoney(order.discountAmount)}</span></div>` : ''}
+                <div class="flex justify-between border-t border-border pt-1.5 font-semibold text-line-bright"><span>Total</span><span>$${fmtMoney(order.totalAmount)}</span></div>
+              </div>
               <div class="${tableWrapClass}">
                 <table class="${tableClass}">
                   <thead><tr><th class="${thClass}">Product</th><th class="${thClass}">Qty</th><th class="${thClass}">Price</th></tr></thead>

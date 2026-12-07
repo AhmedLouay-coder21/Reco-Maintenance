@@ -25,6 +25,7 @@ This log records corrective, adaptive, perfective and preventive changes carried
 | MR-21 | 2 / 4 | Perfective | Waiting list: API, notifications, UI, Flyway V1/V2 | Abdelrahman / Yussuf | Done | `WaitingListTest` (11), 30/30 live E2E checks, `M4-perfective-*.png` |
 | MR-22 | 2 | Preventive | Automated H2 tests for order/payment/cart/access control | Bahaa El Deen Mohammed | Done | 83/83 backend tests pass |
 | MR-24 | 2 / 4 | Adaptive | Flyway migration widening enum CHECK constraints | Ahmad Louay | Done | `M4-MR-24-postgres.txt`, PostgreSQL 16 verification |
+| MR-26 (CR-02) | 5 | Perfective | Discount/coupon codes with order price breakdown, atomic redemption, Flyway V3 | Bahaa El Deen Mohammed | Done | `DiscountServiceTest`, `DiscountOrderIntegrationTest`, `DiscountConcurrencyIntegrationTest`, `CR-02-*` evidence |
 
 ## Milestone 4 summary
 

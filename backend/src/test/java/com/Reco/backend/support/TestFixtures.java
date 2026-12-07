@@ -34,14 +34,32 @@ public final class TestFixtures {
     }
 
     public static Product product(ProductRepository products, Category category, int stock) {
+        return product(products, category, stock, new BigDecimal("10.00"));
+    }
+
+    public static Product product(ProductRepository products, Category category, int stock, BigDecimal price) {
         return products.save(Product.builder()
                 .name("Test product " + System.nanoTime())
                 .description("Fixture")
                 .mainImageUrl("fixture.png")
-                .price(new BigDecimal("10.00"))
+                .price(price)
                 .stockQuantity(stock)
                 .tags("fixture")
                 .category(category)
+                .build());
+    }
+
+    public static Discount discount(DiscountRepository discounts, String code, DiscountType type,
+                                    BigDecimal value, BigDecimal minSubtotal,
+                                    BigDecimal maxDiscountAmount, Integer usageLimit) {
+        return discounts.save(Discount.builder()
+                .code(code)
+                .type(type)
+                .value(value)
+                .minSubtotal(minSubtotal)
+                .maxDiscountAmount(maxDiscountAmount)
+                .usageLimit(usageLimit)
+                .active(true)
                 .build());
     }
 

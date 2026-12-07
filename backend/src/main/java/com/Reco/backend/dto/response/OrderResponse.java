@@ -18,6 +18,9 @@ public class OrderResponse {
 
     private Long id;
     private Long userId;
+    private BigDecimal subtotal;
+    private BigDecimal discountAmount;
+    private String discountCode;
     private BigDecimal totalAmount;
     private OrderStatus status;
     private Instant createdAt;

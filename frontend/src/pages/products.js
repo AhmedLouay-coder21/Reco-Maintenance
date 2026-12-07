@@ -22,6 +22,8 @@ let state = {
     loading: false,
     selectedProduct: null,
     cart: [],
+    discount: null,
+    discountMessage: '',
 };
 
 function applyCart(cartResponse) {
@@ -677,6 +679,8 @@ async function removeFromCart(id) {
     try {
         await api(`/cart/items/${id}`, {method: 'DELETE'});
         state.cart = state.cart.filter(item => item.productId !== id);
+        state.discount = null;
+        state.discountMessage = '';
         updateCartBadge();
         renderCartDrawer();
         showToast('Item removed');
@@ -702,6 +706,8 @@ async function updateCartQty(id, delta) {
         });
 
         applyCart(cartResponse);
+        state.discount = null;
+        state.discountMessage = '';
         renderCartDrawer();
     } catch (err) {
         showToast(err?.message || 'Failed to update quantity');
@@ -745,7 +751,10 @@ function renderCartDrawer() {
     const content = document.getElementById('cart-content');
     if (!content) return;
 
-    const total = state.cart.reduce((s, i) => s + parseFloat(i.unitPrice) * i.quantity, 0);
+    const subtotal = state.cart.reduce((s, i) => s + parseFloat(i.unitPrice) * i.quantity, 0);
+    const discountAmount = Number(state.discount?.discountAmount) || 0;
+    const total = Math.max(0, subtotal - discountAmount);
+    const appliedCode = state.discount?.code || '';
 
     content.innerHTML = `
     <div class="flex items-center justify-between px-7 py-5 border-b border-border shrink-0 bg-surface">
@@ -780,10 +789,34 @@ function renderCartDrawer() {
     </div>
 
     <div class="shrink-0 px-7 py-5 border-t border-border bg-surface">
-      <div class="flex justify-between items-center mb-4">
-        <span class="font-space text-[0.65rem] tracking-[0.2em] uppercase text-muted">Total</span>
-        <span class="font-bebas text-3xl text-lavender">$${total.toFixed(2)}</span>
+      <div class="space-y-2 mb-4">
+        <div class="flex justify-between items-center text-[0.65rem] tracking-[0.18em] uppercase text-muted">
+          <span>Subtotal</span><span>$${subtotal.toFixed(2)}</span>
+        </div>
+        ${state.discount ? `<div class="flex justify-between items-center text-[0.65rem] tracking-[0.18em] uppercase text-emerald-300">
+          <span>Discount (${escapeHtml(appliedCode)})</span><span>-$${discountAmount.toFixed(2)}</span>
+        </div>` : ''}
+        <div class="flex justify-between items-center pt-2 border-t border-border">
+          <span class="font-space text-[0.65rem] tracking-[0.2em] uppercase text-muted">Total</span>
+          <span class="font-bebas text-3xl text-lavender">$${total.toFixed(2)}</span>
+        </div>
       </div>
+
+      <div class="mb-4">
+        <div class="flex gap-2">
+          <input id="promo-code" value="${escapeHtml(appliedCode)}" placeholder="Promo code"
+            class="flex-1 min-w-0 bg-surface2 border border-border text-[0.7rem] text-(--color-white) px-3 py-2 font-josefin outline-none focus:border-secondary" />
+          <button id="promo-apply" type="button"
+            class="px-3 py-2 border border-secondary/60 bg-secondary/10 text-line-bright text-[0.6rem] tracking-[0.15em] uppercase hover:bg-secondary/20 transition-all">
+            ${state.discount ? 'Applied' : 'Apply'}
+          </button>
+          ${state.discount ? `<button id="promo-remove" type="button" class="px-2 py-2 text-muted hover:text-red-300 text-[0.6rem] tracking-[0.15em] uppercase">Remove</button>` : ''}
+        </div>
+        <div id="promo-message" class="mt-1.5 text-[0.6rem] tracking-[0.12em] uppercase ${state.discount ? 'text-emerald-300' : 'text-muted'}">
+          ${escapeHtml(state.discountMessage || (state.discount ? `Preview only — apply ${appliedCode} again at checkout.` : ''))}
+        </div>
+      </div>
+
       <button id="cart-checkout-btn" class="w-full py-4 border border-secondary bg-secondary/10 text-line-bright font-semibold text-[0.72rem] tracking-[0.2em] uppercase
                      hover:bg-secondary/20 hover:shadow-[0_0_30px_rgba(155,89,247,.3)] active:scale-[.99] transition-all">
         Proceed to Checkout →
@@ -796,6 +829,42 @@ function renderCartDrawer() {
     });
     content.querySelectorAll('.cart-remove-btn').forEach(btn => {
         btn.addEventListener('click', () => removeFromCart(Number(btn.dataset.id)));
+    });
+
+    document.getElementById('promo-apply')?.addEventListener('click', async () => {
+        const input = document.getElementById('promo-code');
+        const code = input?.value?.trim();
+        if (!code) {
+            state.discount = null;
+            state.discountMessage = 'Enter a promo code';
+            renderCartDrawer();
+            return;
+        }
+        if (!isAuthenticated() || !isTokenValid()) {
+            showToast('Log in to apply a promo code');
+            return;
+        }
+        try {
+            const result = await api('/discounts/validate', {
+                method: 'POST',
+                body: JSON.stringify({ code }),
+            });
+            state.discount = result?.eligible ? result : null;
+            state.discountMessage = result?.message || '';
+            if (!result?.eligible) {
+                showToast(result?.message || 'Invalid promo code');
+            }
+        } catch (err) {
+            state.discount = null;
+            state.discountMessage = err?.message || 'Could not check that code';
+        }
+        renderCartDrawer();
+    });
+
+    document.getElementById('promo-remove')?.addEventListener('click', () => {
+        state.discount = null;
+        state.discountMessage = '';
+        renderCartDrawer();
     });
 
     document.getElementById('cart-checkout-btn')?.addEventListener('click', () => {

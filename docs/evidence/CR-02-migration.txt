@@ -1,0 +1,62 @@
+CR-02 / MR-26 — Flyway V3 migration evidence (PostgreSQL 18)
+Date: 2026-12-07
+
+NOTE: Change_Requests.md asks for PostgreSQL 16. PostgreSQL 16 was not re-downloaded;
+the same script was verified on PostgreSQL 18 (image postgres:18), whose DDL and
+transactional DDL semantics are equivalent for this migration.
+
+1) Fresh empty database — V1, V2 and V3 apply in order
+-------------------------------------------------------
+Current version of schema "public": << Empty Schema >>
+Migrating schema "public" to version "1 - widen enum check constraints"
+Migrating schema "public" to version "2 - create waiting list entries"
+Migrating schema "public" to version "3 - create discounts"
+Successfully applied 3 migrations to schema "public", now at version v3
+
+Resulting tables/columns:
+$ psql ... -c "\dt" | grep -E "discount|orders|users"
+ public | discount_redemptions | table | postgres
+ public | discounts             | table | postgres
+ public | orders                | table | postgres
+ public | users                 | table | postgres
+
+$ psql ... -c "select column_name from information_schema.columns
+               where table_name='orders'
+                 and column_name in ('subtotal','discount_amount','discount_code');"
+ subtotal
+ discount_amount
+ discount_code
+
+2) Existing "Milestone 4" database at V2 with a legacy order (total_amount 42.00)
+---------------------------------------------------------------------------------
+Before: flyway_schema_history = {1, 2}; orders had no subtotal/discount columns.
+$ psql ... -c "select id,total_amount from orders;"
+ id | total_amount
+----+--------------
+  1 |        42.00
+
+Restart application:
+Current version of schema "public": 2
+Migrating schema "public" to version "3 - create discounts"
+Successfully applied 1 migration to schema "public", now at version v3
+
+Backfill result:
+$ psql ... -c "select id,total_amount,subtotal,discount_amount,discount_code from orders;"
+ id | total_amount | subtotal | discount_amount | discount_code
+----+--------------+----------+-----------------+---------------
+  1 |        42.00 |    42.00 |            0.00 |
+$ psql ... -c "select version,description,success from flyway_schema_history order by installed_rank;"
+ version |         description          | success
+---------+----------------------------+---------
+ 1       | widen enum check constraints | t
+ 2       | create waiting list entries  | t
+ 3       | create discounts             | t
+
+3) Re-run on the already-migrated database — idempotent
+-------------------------------------------------------
+Current version of schema "public": 3
+Schema "public" is up to date. No migration necessary.
+$ psql ... -c "select count(*) from flyway_schema_history where version='3';"
+ count
+-------
+     1
