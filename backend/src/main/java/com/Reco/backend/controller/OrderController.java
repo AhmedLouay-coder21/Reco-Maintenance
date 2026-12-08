@@ -37,6 +37,13 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder());
     }
 
+    @Operation(summary = "Cancel the authenticated customer's own pending order")
+    @PostMapping("/{orderId}/cancel")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<OrderResponse> cancelOrder(@PathVariable Long orderId) {
+        return ResponseEntity.ok(orderService.cancelOrder(orderId));
+    }
+
     @Operation(summary = "List the authenticated customer's orders, optionally filtered by status")
     @GetMapping
     @PreAuthorize("hasRole('CUSTOMER')")

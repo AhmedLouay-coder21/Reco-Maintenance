@@ -26,10 +26,19 @@ public class NotificationService {
     }
 
     public void notifyOrderStatusChange(Order order, OrderStatus status) {
+        notifyOrderStatusChange(order, status, CancellationReason.PAYMENT_TIMEOUT);
+    }
+
+    public void notifyOrderStatusChange(Order order, OrderStatus status, CancellationReason cancellationReason) {
         String message = switch (status) {
             case PENDING -> "Your order #" + order.getId() + " has been placed and is pending.";
             case COMPLETED -> "Your order #" + order.getId() + " has been completed.";
-            case CANCELLED -> "Your order #" + order.getId() + " has been cancelled because payment was not completed.";
+            case CANCELLED -> switch (cancellationReason) {
+                case CUSTOMER -> "Your order #" + order.getId() + " has been cancelled at your request.";
+                case ADMIN -> "Your order #" + order.getId() + " has been cancelled by an administrator.";
+                case PAYMENT_TIMEOUT -> "Your order #" + order.getId()
+                        + " has been cancelled because payment was not completed.";
+            };
         };
 
         save(order.getUser(), order, message, NotificationType.ORDER_STATUS, status);
