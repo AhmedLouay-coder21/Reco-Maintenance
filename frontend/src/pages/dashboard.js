@@ -960,7 +960,7 @@ async function loadCustomerOrders() {
       <div class="flex items-center justify-between mb-4"><div class="font-bebas text-[1.1rem] tracking-[0.2em] text-line-bright">My Orders (${orders.length})</div></div>
       <div class="${tableWrapClass}">
         <table class="${tableClass}">
-          <thead><tr><th class="${thClass}">Order ID</th><th class="${thClass}">Total</th><th class="${thClass}">Status</th><th class="${thClass}">Date</th><th class="${thClass}">Details</th></tr></thead>
+          <thead><tr><th class="${thClass}">Order ID</th><th class="${thClass}">Total</th><th class="${thClass}">Status</th><th class="${thClass}">Date</th><th class="${thClass}">Details</th><th class="${thClass}">Action</th></tr></thead>
           <tbody>
             ${orders.map(o => `
               <tr>
@@ -969,6 +969,7 @@ async function loadCustomerOrders() {
                 <td class="${tdClass}">${statusPill(o.status)}</td>
                 <td class="${tdClass}">${fmtDate(o.createdAt)}</td>
                 <td class="${tdClass}"><button class="${btnBaseClass} ${btnSmClass}" data-view-order="${escapeHtml(o.id)}">View</button></td>
+                <td class="${tdClass}">${o.status === 'PENDING' ? `<button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-cancel-order="${escapeHtml(o.id)}">Cancel</button>` : '—'}</td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -995,6 +996,20 @@ async function loadCustomerOrders() {
                 } catch (e) {
                     showToast(e.message, 'error');
                 }
+            });
+        });
+        el.querySelectorAll('[data-cancel-order]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const orderId = btn.dataset.cancelOrder;
+                confirmDialog(`Cancel order #${escapeHtml(orderId)}? Its stock will be returned immediately.`, async () => {
+                    try {
+                        await api(`/orders/${orderId}/cancel`, { method: 'POST' });
+                        showToast('Order cancelled and stock returned', 'success');
+                        loadCustomerOrders();
+                    } catch (e) {
+                        showToast(e.message || 'Could not cancel order', 'error');
+                    }
+                });
             });
         });
     } catch (e) {

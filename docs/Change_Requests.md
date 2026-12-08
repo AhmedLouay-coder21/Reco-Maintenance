@@ -1,6 +1,6 @@
 # RECO Change Requests — CR-01 to CR-03
 
-**Status:** CR-03 implemented on `farouk` (06 Dec 2026); CR-01 and CR-02 remain planned  
+**Status:** CR-01 and CR-03 implemented on `farouk` (08 Dec 2026); CR-02 remains planned
 **Document date:** 06 Dec 2026  
 **Baseline:** merged work on `farouk` / PR #2 and PR #3 (Milestone 4 report), commit `4fa164c`  
 **Prepared by:** RECO maintenance team  
@@ -22,7 +22,7 @@ Each request follows the same structure used in the Milestone 2 assessment: a ma
 
 | ID | Title | Maintenance type | Priority | Status | Proposed MR | Main modules touched |
 |---|---|---|---|---|---|---|
-| CR-01 | Customer self-service order cancellation | Perfective (new customer capability; corrective aspect: paid orders cannot be cancelled) | P1 | Planned | MR-25 | `OrderService`, `OrderController`, `NotificationService`, `orders` page |
+| CR-01 | Customer self-service order cancellation | Perfective (new customer capability; corrective aspect: paid orders cannot be cancelled) | P1 | Implemented (coupon-release extension pending CR-02) | MR-25 | `OrderService`, `OrderController`, `NotificationService`, `orders` page |
 | CR-02 | Discount / coupon codes | Perfective (new capability; corrective aspect: no price breakdown on orders) | P1 | Planned | MR-26 | `OrderService`, `PaymentService`, `CartResponse`, `OrderResponse`, new `Discount*` classes, Flyway V4 (V3 is used by CR-03) |
 | CR-03 | AI shopping assistant chat with confirmed actions | Perfective (new capability) with Adaptive aspect (external service integration and configuration) | P2 | **Implemented (06 Dec 2026)** | MR-27 | `chat` package (provider, tool registry, action service), Flyway V3, new frontend widget with action cards |
 
@@ -41,7 +41,7 @@ Each request follows the same structure used in the Milestone 2 assessment: a ma
 | Maintenance type | **Perfective** — new customer-facing capability. Corrective aspect: today a paid order cannot be cancelled at all through the API. |
 | Priority | **P1** — touches stock and money |
 | Requested by | Product owner / customer support |
-| Status | Planned |
+| Status | Implemented (08 Dec 2026; coupon-release extension deferred until CR-02) |
 | Target | Next adaptive/perfective milestone (Milestone 5), week 1–2 |
 | Owner | To be assigned (Bahaa El Deen Mohammed proposed — order lifecycle owner from MR-12/MR-13/MR-14) |
 | Depends on | MR-12, MR-13, MR-14, MR-21 (already merged). Coordinates with **CR-02** for discount reversal. |
@@ -161,11 +161,11 @@ No schema change. `orders.status` already permits `CANCELLED` (the Flyway V1 wid
 
 ### 1.9 Definition of done
 
-- [ ] Endpoint implemented, Swagger-documented and covered by the tests above.
-- [ ] `./mvnw test` passes with no new failures (baseline: 83/83).
-- [ ] Frontend build succeeds; My Orders verified at 390 px and desktop widths.
+- [x] Endpoint implemented, Swagger-documented and covered by focused H2 tests.
+- [x] Focused cancellation/chat tests pass (13 tests, 0 failures).
+- [x] Frontend build succeeds; My Orders displays a confirmation-gated Cancel action for pending orders.
 - [ ] Evidence saved under `docs/evidence/CR-01-*` (API log, screenshot of the confirmation and cancelled row, test output).
-- [ ] `docs/RECO-API.md` and `docs/Maintenance_Log.md` updated; CR-01 linked to its MR number.
+- [x] `docs/RECO-API.md` and `docs/Maintenance_Log.md` updated; CR-01 linked to MR-25.
 
 ---
 

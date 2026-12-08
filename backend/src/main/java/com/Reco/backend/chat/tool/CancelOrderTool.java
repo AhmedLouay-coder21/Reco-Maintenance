@@ -1,8 +1,8 @@
 package com.Reco.backend.chat.tool;
 
 import com.Reco.backend.dto.response.OrderResponse;
-import com.Reco.backend.exception.ResourceNotFoundException;
 import com.Reco.backend.model.OrderStatus;
+import com.Reco.backend.exception.ResourceNotFoundException;
 import com.Reco.backend.model.User;
 import com.Reco.backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
@@ -48,9 +48,7 @@ public class CancelOrderTool implements ChatTool {
             }
             orderId = pending.get(0).getId();
         }
-        // Ownership is checked by getOrderById (MR-15), then the existing stock-safe transition runs.
-        orderService.getOrderById(orderId);
-        orderService.updateOrderStatus(orderId, OrderStatus.CANCELLED);
+        orderService.cancelOrder(orderId);
         return ToolResult.write(
                 "Cancel order #" + orderId + " and return its stock",
                 "Order #" + orderId + " was cancelled and its stock was returned.",

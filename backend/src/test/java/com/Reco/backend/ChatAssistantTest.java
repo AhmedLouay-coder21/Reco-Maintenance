@@ -239,6 +239,42 @@ class ChatAssistantTest {
         assertThat(productRepository.findById(mouse.getId()).orElseThrow().getStockQuantity()).isEqualTo(5);
     }
 
+    @Test
+    void customerCanCancelOwnPendingOrderOnceThroughOrderEndpoint() throws Exception {
+        Cart cart = cartRepository.save(Cart.builder().user(alice).build());
+        cartItemRepository.save(CartItem.builder().cart(cart).product(mouse).quantity(2).build());
+
+        MvcResult placed = mockMvc.perform(post("/api/v1/orders")
+                        .with(user(alice.getEmail()).roles("CUSTOMER")))
+                .andExpect(status().isCreated()).andReturn();
+        long orderId = objectMapper.readTree(placed.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(post("/api/v1/orders/" + orderId + "/cancel")
+                        .with(user(alice.getEmail()).roles("CUSTOMER")))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/orders/" + orderId + "/cancel")
+                        .with(user(alice.getEmail()).roles("CUSTOMER")))
+                .andExpect(status().isOk());
+
+        assertThat(orderRepository.findById(orderId).orElseThrow().getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(productRepository.findById(mouse.getId()).orElseThrow().getStockQuantity()).isEqualTo(5);
+        assertThat(notificationRepository.findAll().stream()
+                .filter(notification -> notification.getOrder() != null
+                        && notification.getOrder().getId().equals(orderId))
+                .filter(notification -> notification.getMessage().contains("at your request")))
+                .hasSize(1);
+    }
+
+    @Test
+    void customerCannotCancelCompletedOrder() throws Exception {
+        Order completed = orderRepository.save(Order.builder()
+                .user(alice).status(OrderStatus.COMPLETED).totalAmount(new BigDecimal("10.00")).build());
+
+        mockMvc.perform(post("/api/v1/orders/" + completed.getId() + "/cancel")
+                        .with(user(alice.getEmail()).roles("CUSTOMER")))
+                .andExpect(status().isConflict());
+    }
+
     private String send(User user, String message) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/chat/messages")
                         .with(user(user.getEmail()).roles("CUSTOMER"))

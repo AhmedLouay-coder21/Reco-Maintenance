@@ -114,6 +114,6 @@ public class MockChatProvider implements ChatProvider {
                 .filter(word -> word.length() > 1 && !word.matches("\\d+(?:\\.\\d+)?") && !STOP_WORDS.contains(word))
                 .reduce((a, b) -> a + " " + b)
                 .orElse("");
-        return query.isEmpty() ? text : query;
+        return query;
     }
 }

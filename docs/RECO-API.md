@@ -550,6 +550,19 @@ Get line items for an order.
 
 ---
 
+### POST `/api/v1/orders/{orderId}/cancel`
+Cancel the authenticated customer's own pending order.
+
+**Controller:** `OrderController.java`
+
+**🔒 CUSTOMER only**
+
+**Response** `200 OK` — `OrderResponse` with status `CANCELLED`.
+
+The operation is idempotent: cancelling an already cancelled order returns `200` without returning stock or creating another notification. A completed order returns `409 Conflict`; a non-owned order returns `404 Not Found`.
+
+---
+
 ### PUT `/api/v1/orders/{orderId}/status`
 Update order status.
 

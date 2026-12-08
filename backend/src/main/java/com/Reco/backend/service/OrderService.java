@@ -4,6 +4,7 @@ import com.Reco.backend.dto.response.OrderItemResponse;
 import com.Reco.backend.dto.response.OrderResponse;
 import com.Reco.backend.exception.CartEmptyException;
 import com.Reco.backend.exception.InsufficientStockException;
+import com.Reco.backend.exception.OrderCancellationNotEligibleException;
 import com.Reco.backend.exception.OrderNotEligibleException;
 import com.Reco.backend.exception.ResourceNotFoundException;
 import com.Reco.backend.model.*;
@@ -156,13 +157,21 @@ public class OrderService {
             throw new OrderNotEligibleException("Cancelled order cannot change status");
         }
         if (status == OrderStatus.CANCELLED) {
-            restoreOrderStock(order);
+            return applyCancellation(order, CancellationReason.ADMIN);
         }
         order.setStatus(status);
         Order updated = orderRepository.save(order);
         notificationService.notifyOrderStatusChange(updated, status);
 
         return toResponse(updated);
+    }
+
+    /** Customer-only cancellation path: owned pending orders may be cancelled once. */
+    public OrderResponse cancelOrder(Long orderId) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+        verifyOrderOwnership(order);
+        return applyCancellation(order, CancellationReason.CUSTOMER);
     }
 
     @Transactional(readOnly = true)
@@ -206,6 +215,25 @@ public class OrderService {
             entityManager.refresh(product);
             waitingListService.notifyWaitingCustomers(product, previousStock);
         }
+    }
+
+    /** Shared, locked and idempotent cancellation transition for every cancellation path. */
+    private OrderResponse applyCancellation(Order order, CancellationReason reason) {
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            return toResponse(order);
+        }
+        if (order.getStatus() == OrderStatus.COMPLETED) {
+            throw new OrderCancellationNotEligibleException("Completed orders cannot be cancelled. Please contact support for a refund.");
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new OrderCancellationNotEligibleException("Only pending orders can be cancelled.");
+        }
+
+        restoreOrderStock(order);
+        order.setStatus(OrderStatus.CANCELLED);
+        Order updated = orderRepository.save(order);
+        notificationService.notifyOrderStatusChange(updated, OrderStatus.CANCELLED, reason);
+        return toResponse(updated);
     }
 
     private BigDecimal cartLineTotal(CartItem item) {
@@ -262,11 +290,8 @@ public class OrderService {
                 OrderStatus.PENDING, Instant.now().minus(cancelAfterMinutes, ChronoUnit.MINUTES));
 
         for (Order order : pending) {
-            // MR-14/MR-21: returning stock may wake waiting customers.
-            restoreOrderStock(order);
-            order.setStatus(OrderStatus.CANCELLED);
-            Order updated = orderRepository.save(order);
-            notificationService.notifyOrderStatusChange(updated, OrderStatus.CANCELLED);
+            orderRepository.findByIdForUpdate(order.getId())
+                    .ifPresent(lockedOrder -> applyCancellation(lockedOrder, CancellationReason.PAYMENT_TIMEOUT));
         }
     }
 }
