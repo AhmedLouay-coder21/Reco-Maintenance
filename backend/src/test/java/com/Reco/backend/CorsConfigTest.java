@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CorsConfigTest {
 
     private static final String ALLOWED_ORIGIN = "http://localhost:5173";
+    private static final String LOOPBACK_ORIGIN = "http://127.0.0.1:5173";
 
     @Autowired
     private MockMvc mockMvc;
@@ -36,12 +37,12 @@ class CorsConfigTest {
     private CorsConfigurationSource corsConfigurationSource;
 
     @Test
-    void corsConfigurationAllowsOnlyTheConfiguredOrigin() {
+    void corsConfigurationAllowsConfiguredLocalOriginsOnly() {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/reviews/top");
         CorsConfiguration config = corsConfigurationSource.getCorsConfiguration(request);
 
         assertThat(config).isNotNull();
-        assertThat(config.getAllowedOrigins()).containsExactly(ALLOWED_ORIGIN);
+        assertThat(config.getAllowedOrigins()).containsExactly(ALLOWED_ORIGIN, LOOPBACK_ORIGIN);
         assertThat(config.getAllowedOrigins()).doesNotContain("*");
     }
 

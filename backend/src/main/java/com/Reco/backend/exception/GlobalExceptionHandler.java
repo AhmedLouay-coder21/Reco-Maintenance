@@ -199,4 +199,11 @@ public class GlobalExceptionHandler {
                 errorBody(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), request),
                 HttpStatus.BAD_REQUEST);
     }
+    @ExceptionHandler(InvalidDiscountException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidDiscount(
+            InvalidDiscountException ex, WebRequest request) {
+        return new ResponseEntity<>(
+                errorBody(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), request),
+                HttpStatus.BAD_REQUEST);
+    }
 }

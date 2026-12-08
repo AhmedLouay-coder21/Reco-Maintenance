@@ -8,6 +8,9 @@ const paymentState = {
   cart: null,
   loading: false,
   orderId: null,
+  order: null,
+  discount: null,
+  discountMessage: '',
 };
 
 function setupNav() {
@@ -103,9 +106,27 @@ function paymentShell() {
             <div class="font-bebas text-2xl tracking-[0.2em] text-line-bright mb-4">Cart Summary</div>
             <div id="payment-summary" class="text-[0.72rem] tracking-[0.2em] uppercase text-muted">Loading cart...</div>
             <div id="payment-items" class="mt-4 flex flex-col gap-3"></div>
-            <div class="mt-6 border-t border-border pt-4 flex items-center justify-between">
-              <span class="text-[0.65rem] tracking-[0.2em] uppercase text-muted">Total</span>
-              <span id="payment-total" class="font-bebas text-3xl text-line-bright">$0.00</span>
+
+            <div class="mt-6 border-t border-border pt-4">
+              <label class="block text-[0.6rem] tracking-[0.2em] uppercase text-muted mb-2" for="promo-code">Promo code</label>
+              <div class="flex gap-2">
+                <input id="promo-code" class="flex-1 min-w-0 bg-surface border border-border text-[0.72rem] text-(--color-white) px-3 py-2 font-josefin outline-none focus:border-secondary" placeholder="SAVE10" />
+                <button id="promo-apply" type="button" class="px-3 py-2 border border-secondary/60 bg-secondary/10 text-line-bright text-[0.6rem] tracking-[0.15em] uppercase hover:bg-secondary/20 transition-all">Apply</button>
+              </div>
+              <div id="promo-message" class="mt-1.5 text-[0.6rem] tracking-[0.12em] uppercase text-muted"></div>
+            </div>
+
+            <div class="mt-5 space-y-2">
+              <div class="flex items-center justify-between text-[0.62rem] tracking-[0.2em] uppercase text-muted">
+                <span>Subtotal</span><span id="payment-subtotal">$0.00</span>
+              </div>
+              <div id="payment-discount-row" class="hidden items-center justify-between text-[0.62rem] tracking-[0.2em] uppercase text-emerald-300">
+                <span id="payment-discount-label">Discount</span><span id="payment-discount">-$0.00</span>
+              </div>
+              <div class="flex items-center justify-between border-t border-border pt-3">
+                <span class="text-[0.65rem] tracking-[0.2em] uppercase text-muted">Total</span>
+                <span id="payment-total" class="font-bebas text-3xl text-line-bright">$0.00</span>
+              </div>
             </div>
             <div class="mt-6 text-[0.62rem] tracking-[0.18em] uppercase text-muted">Orders are created from the active cart in the backend.</div>
           </aside>
@@ -123,24 +144,79 @@ function setStatus(message, type = 'muted') {
   el.textContent = message || '';
 }
 
+function currentBreakdown() {
+  const cart = paymentState.cart;
+  const order = paymentState.order;
+  const subtotal = Number(order?.subtotal ?? cart?.subtotal) || 0;
+  const discountAmount = Number(order?.discountAmount ?? paymentState.discount?.discountAmount) || 0;
+  const code = order?.discountCode ?? paymentState.discount?.code ?? '';
+  const total = Number(order?.totalAmount) || Math.max(0, subtotal - discountAmount);
+  return { subtotal, discountAmount, code, total };
+}
+
+function renderPromo() {
+  const input = document.getElementById('promo-code');
+  const apply = document.getElementById('promo-apply');
+  const message = document.getElementById('promo-message');
+  if (!input || !apply || !message) return;
+
+  const { code } = currentBreakdown();
+  const locked = paymentState.orderId != null;
+
+  apply.disabled = locked;
+  input.disabled = locked;
+  apply.classList.toggle('opacity-50', locked);
+  if (code) input.value = code;
+
+  if (locked) {
+    message.className = 'mt-1.5 text-[0.6rem] tracking-[0.12em] uppercase text-emerald-300';
+    message.textContent = code
+      ? `Discount ${code} applied to order #${paymentState.orderId}.`
+      : `Order #${paymentState.orderId} is ready for payment.`;
+    return;
+  }
+
+  const eligible = !!(paymentState.discount && paymentState.discount.eligible);
+  message.className = `mt-1.5 text-[0.6rem] tracking-[0.12em] uppercase ${eligible ? 'text-emerald-300' : 'text-muted'}`;
+  message.textContent = paymentState.discountMessage
+    || (eligible ? 'Discount applied to this checkout.' : '');
+}
+
 function renderSummary() {
   const summary = document.getElementById('payment-summary');
   const itemsEl = document.getElementById('payment-items');
+  const subtotalEl = document.getElementById('payment-subtotal');
+  const discountRow = document.getElementById('payment-discount-row');
+  const discountLabel = document.getElementById('payment-discount-label');
+  const discountEl = document.getElementById('payment-discount');
   const totalEl = document.getElementById('payment-total');
   if (!summary || !itemsEl || !totalEl) return;
+
+  const { subtotal, discountAmount, code, total } = currentBreakdown();
+
+  if (subtotalEl) subtotalEl.textContent = `$${fmtMoney(subtotal)}`;
+  if (discountRow && discountLabel && discountEl) {
+    const hasDiscount = discountAmount > 0;
+    discountRow.classList.toggle('hidden', !hasDiscount);
+    discountRow.classList.toggle('flex', hasDiscount);
+    if (hasDiscount) {
+      discountLabel.textContent = code ? `Discount (${code})` : 'Discount';
+      discountEl.textContent = `-$${fmtMoney(discountAmount)}`;
+    }
+  }
+  totalEl.textContent = `$${fmtMoney(total)}`;
+  renderPromo();
 
   const cart = paymentState.cart;
   if (!cart || !Array.isArray(cart.items)) {
     summary.textContent = 'Cart not available.';
     itemsEl.innerHTML = '';
-    totalEl.textContent = '$0.00';
     return;
   }
 
   if (cart.items.length === 0) {
     summary.textContent = 'Your cart is empty.';
     itemsEl.innerHTML = '<div class="text-[0.7rem] tracking-[0.2em] uppercase text-muted">Add items from the catalog first.</div>';
-    totalEl.textContent = '$0.00';
     return;
   }
 
@@ -154,8 +230,6 @@ function renderSummary() {
       <div class="font-bebas text-lg text-lavender">$${escapeHtml(fmtMoney(item.lineTotal))}</div>
     </div>
   `).join('');
-
-  totalEl.textContent = `$${fmtMoney(cart.subtotal)}`;
 }
 
 async function loadCart() {
@@ -170,6 +244,40 @@ async function loadCart() {
   }
 }
 
+async function applyPromo() {
+  if (paymentState.orderId != null) return;
+
+  const input = document.getElementById('promo-code');
+  const code = input?.value?.trim();
+  if (!code) {
+    paymentState.discount = null;
+    paymentState.discountMessage = 'Enter a promo code';
+    renderSummary();
+    return;
+  }
+
+  if (!isAuthenticated() || !isTokenValid()) {
+    setStatus('Login required to apply a promo code', 'error');
+    return;
+  }
+
+  try {
+    const result = await api('/discounts/validate', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+    paymentState.discount = result?.eligible ? result : null;
+    paymentState.discountMessage = result?.message || '';
+    setStatus(result?.message || (result?.eligible ? 'Promo code applied' : 'Invalid promo code'),
+      result?.eligible ? 'success' : 'error');
+  } catch (err) {
+    paymentState.discount = null;
+    paymentState.discountMessage = err?.message || 'Could not check that code';
+    setStatus(paymentState.discountMessage, 'error');
+  }
+  renderSummary();
+}
+
 function bindPaymentForm() {
   const methodSelect = document.getElementById('payment-method');
   const cardFields = document.getElementById('card-fields');
@@ -178,6 +286,14 @@ function bindPaymentForm() {
       cardFields.classList.toggle('hidden', methodSelect.value !== 'CREDIT_CARD');
     });
   }
+
+  document.getElementById('promo-apply')?.addEventListener('click', applyPromo);
+  document.getElementById('promo-code')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      applyPromo();
+    }
+  });
 
   const form = document.getElementById('payment-form');
   if (!form) return;
@@ -212,18 +328,28 @@ function bindPaymentForm() {
 
     try {
       if (paymentState.orderId == null) {
-        const order = await api('/orders', { method: 'POST' });
+        const discountCode = paymentState.discount?.eligible ? paymentState.discount.code : null;
+        const order = await api('/orders', {
+          method: 'POST',
+          ...(discountCode ? { body: JSON.stringify({ discountCode }) } : {}),
+        });
         if (order?.id == null) {
           throw new Error('Could not create an order.');
         }
         paymentState.orderId = order.id;
+        paymentState.order = order;
+        paymentState.discountMessage = order.discountCode
+          ? `Discount ${order.discountCode} applied to order #${order.id}.`
+          : paymentState.discountMessage;
+        renderSummary();
       }
 
       const orderId = paymentState.orderId;
+      const amount = Number(paymentState.order?.totalAmount ?? cart.subtotal) || 0;
       const payment = await api(`/orders/${orderId}/payment`, {
         method: 'POST',
         body: JSON.stringify({
-          amount: Number(cart.subtotal) || 0,
+          amount,
           paymentMethod: method,
           paymentMethodDetails: details,
         }),
@@ -237,6 +363,9 @@ function bindPaymentForm() {
       );
       if (succeeded) {
         paymentState.orderId = null;
+        paymentState.order = null;
+        paymentState.discount = null;
+        paymentState.discountMessage = '';
       }
       await loadCart();
     } catch (err) {

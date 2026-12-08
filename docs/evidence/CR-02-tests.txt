@@ -1,0 +1,38 @@
+CR-02 / MR-26 — test evidence
+Date: 2026-12-07
+Command: cd backend && ./mvnw test
+Result: BUILD SUCCESS — Tests run: 98, Failures: 0, Errors: 0, Skipped: 0
+
+Baseline on origin/master was 83 tests; CR-02 adds 15 tests:
+- DiscountServiceTest (10): preview, percentage/fixed caps, HALF_UP rounding, minimum subtotal,
+  inactive/expired/future codes, unknown code, admin create/list, duplicate code, active flag.
+- DiscountOrderIntegrationTest (4): order breakdown + one redemption + discounted payment,
+  invalid code atomic rejection (no order/redemption/stock change), one redemption per user,
+  release on cancellation (count decremented, code usable again).
+- DiscountConcurrencyIntegrationTest (1): usage limit 1 with two concurrent customers —
+  exactly one succeeds, redemptionCount = 1.
+
+Per-class output:
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 -- DiscountServiceTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 -- DiscountOrderIntegrationTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- DiscountConcurrencyIntegrationTest
+
+Full per-class run:
+Tests run: 0, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.gateway.MockPaymentGatewayTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.CorsConfigTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.config.ProductionProfileTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.config.JwtServiceTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.config.SeedTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.service.PaymentRetryTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.service.CartStockTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.service.RecommendationServiceTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.service.OrderServiceConcurrencyIntegrationTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.service.DiscountConcurrencyIntegrationTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.service.OrderLifecycleTest
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.service.DiscountServiceTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.service.CartServiceTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.service.DiscountOrderIntegrationTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.WaitingListTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.ReviewTopReviewsTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.ProfileAccessTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- com.Reco.backend.BackendApplicationTests

@@ -26,12 +26,12 @@ This log records corrective, adaptive, perfective and preventive changes carried
 | MR-22 | 2 | Preventive | Automated H2 tests for order/payment/cart/access control | Bahaa El Deen Mohammed | Done | 83/83 backend tests pass |
 | MR-24 | 2 / 4 | Adaptive | Flyway migration widening enum CHECK constraints | Ahmad Louay | Done | `M4-MR-24-postgres.txt`, PostgreSQL 16 verification |
 | MR-25 (CR-01) | 5 | Perfective | Customer self-service pending-order cancellation: owner-only API, idempotent stock return, correct notification, My Orders confirmation action | — | Done (08 Dec 2026) | `POST /api/v1/orders/{id}/cancel`, `ChatAssistantTest` (9), `OrderServiceConcurrencyIntegrationTest` (4), frontend build |
-| CR-02 (→ MR-26) | 5 (planned) | Perfective | Discount / coupon codes | To be assigned | Planned | [Change request CR-02](Change_Requests.md#2-cr-02--discount--coupon-codes) |
+| MR-26 (CR-02) | 5 | Perfective | Discount/coupon codes with order price breakdown, atomic redemption and cancellation release | Bahaa El Deen Mohammed | Done (07 Dec 2026) | `DiscountServiceTest`, `DiscountOrderIntegrationTest`, `DiscountConcurrencyIntegrationTest`, `CR-02-*` evidence |
 | CR-03 (→ MR-27) | 5 | Perfective / Adaptive | AI shopping assistant chat with confirmed actions | — | Done (06 Dec 2026) | `ChatAssistantTest` (6 tests), Flyway V3, `/api/v1/chat/*`, `components/chat.js` |
 
 ## Change requests (next cycle)
 
-Three new change requests were formalized on 06 Dec 2026. **CR-01 and CR-03 are implemented on `farouk`**; CR-02 remains planned.
+Three new change requests were formalized on 06 Dec 2026. **CR-01, CR-02 and CR-03 are implemented on `master`.**
 
 ### CR-03 implementation summary
 
@@ -45,11 +45,11 @@ Three new change requests were formalized on 06 Dec 2026. **CR-01 and CR-03 are 
 
 | ID | Change | Type | Priority | Depends on | AC / TC range |
 |---|---|---|---|---|---|
-| CR-01 / MR-25 | Customer cancellation of a `PENDING` order with stock release and correct notification | Perfective | P1 | MR-12/13/14/21; CR-02 coupon-release extension remains pending | Implemented: owner-only cancellation, idempotency, stock/wait-list return, notifications and UI confirmation |
-| CR-02 | Admin-managed percentage and fixed discount codes with order price breakdown | Perfective | P1 | MR-13/14/24; couples to CR-01 | AC-CR02-1…14 / TC-CR02-1…14 |
+| CR-01 / MR-25 | Customer cancellation of a `PENDING` order with stock release and correct notification | Perfective | P1 | MR-12/13/14/21; CR-02 coupon-release extension | Implemented: owner-only cancellation, idempotency, stock/wait-list return, notifications, coupon release and UI confirmation |
+| CR-02 / MR-26 | Admin-managed percentage and fixed discount codes with order price breakdown | Perfective | P1 | MR-13/14/24; integrates with CR-01 | Implemented: redemption, order totals, cancellation release and UI |
 | CR-03 | Authenticated AI shopping assistant grounded in catalogue data, with confirmed cart/order/cancel/waitlist actions | Perfective + Adaptive | P2 | MR-06/08/09/15/21; CR-01 and CR-02 for order/coupon actions | AC-CR03-1…30 / TC-CR03-1…30 |
 
-Recommended sequence: **CR-02 → CR-01 → CR-03**, followed by a full regression pass. Full design, acceptance criteria, risk analysis, test plan and open decisions: [docs/Change_Requests.md](Change_Requests.md).
+Full design, acceptance criteria, risk analysis, test plan and open decisions: [docs/Change_Requests.md](Change_Requests.md).
 
 ## Milestone 4 summary
 
