@@ -56,10 +56,11 @@ export async function api(path, opts = {}) {
     // Attempt to parse JSON body (some responses may be empty)
     const data = await res.json().catch(() => null);
 
-    // An in-memory local database is reset whenever the backend restarts.
-    // Clear tokens that no longer map to a user instead of leaving protected
-    // features (such as chat) in a permanent forbidden state.
-    if (res.status === 401 || res.status === 403) {
+    // A 401 means the token is missing, invalid or expired, so the session is
+    // gone. A 403 means the token is valid but the role is not allowed to call
+    // this endpoint (for example an admin hitting a customer-only cart route);
+    // that must not sign the user out.
+    if (res.status === 401) {
         ['auth_token', 'firstName', 'lastName', 'role', 'user_id', 'id'].forEach(k => localStorage.removeItem(k));
         throw new Error('Your session has expired. Please sign in again.');
     }
