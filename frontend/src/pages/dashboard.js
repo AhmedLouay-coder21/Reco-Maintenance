@@ -94,6 +94,7 @@ function AdminShell() {
         <div class="${navSectionClass}">Manage</div>
         <div class="${navItemBaseClass} ${navItemInactiveClass}" data-panel="products"><span class="text-[1rem] w-4 text-center">⬡</span><span class="max-md:hidden">Products</span></div>
         <div class="${navItemBaseClass} ${navItemInactiveClass}" data-panel="categories"><span class="text-[1rem] w-4 text-center">◈</span><span class="max-md:hidden">Categories</span></div>
+        <div class="${navItemBaseClass} ${navItemInactiveClass}" data-panel="discounts"><span class="text-[1rem] w-4 text-center">✦</span><span class="max-md:hidden">Discounts</span></div>
         <div class="${navItemBaseClass} ${navItemInactiveClass}" data-panel="orders"><span class="text-[1rem] w-4 text-center">▣</span><span class="max-md:hidden">Orders</span></div>
         <div class="${navItemBaseClass} ${navItemInactiveClass}" data-panel="users"><span class="text-[1rem] w-4 text-center">◑</span><span class="max-md:hidden">Users</span></div>
         <div class="${navSectionClass}">Intelligence</div>
@@ -122,6 +123,7 @@ function AdminShell() {
         <div id="panel-overview" class="dash-panel"></div>
         <div id="panel-products" class="dash-panel hidden"></div>
         <div id="panel-categories" class="dash-panel hidden"></div>
+        <div id="panel-discounts" class="dash-panel hidden"></div>
         <div id="panel-orders" class="dash-panel hidden"></div>
         <div id="panel-users" class="dash-panel hidden"></div>
         <div id="panel-cache" class="dash-panel hidden"></div>
@@ -201,6 +203,11 @@ function statusPill(s) {
         COMPLETED: 'text-emerald-300 border-emerald-300/80 bg-emerald-400/10',
         ADMIN: 'text-line-bright border-secondary/70 bg-secondary/10',
         CUSTOMER: 'text-muted border-border/70 bg-surface',
+        ACTIVE: 'text-emerald-300 border-emerald-300/80 bg-emerald-400/10',
+        INACTIVE: 'text-muted border-border/70 bg-surface',
+        SCHEDULED: 'text-yellow-300 border-yellow-300/80 bg-yellow-400/10',
+        EXPIRED: 'text-red-300 border-red-300/80 bg-red-400/10',
+        EXHAUSTED: 'text-red-300 border-red-300/80 bg-red-400/10',
     };
     return `<span class="${base} ${map[s] || 'text-muted border-border/70 bg-surface'}">${escapeHtml(s)}</span>`;
 }
@@ -258,6 +265,7 @@ function bootAdmin() {
         overview: loadAdminOverview,
         products: loadAdminProducts,
         categories: loadAdminCategories,
+        discounts: loadAdminDiscounts,
         orders: loadAdminOrders,
         users: loadAdminUsers,
         cache: loadAdminCache,
@@ -477,6 +485,183 @@ function openCatModal(cat) {
     });
 }
 
+
+function discountStatus(d) {
+    if (!d.active) return 'INACTIVE';
+    const now = Date.now();
+    if (d.startsAt && now < new Date(d.startsAt).valueOf()) return 'SCHEDULED';
+    if (d.endsAt && now > new Date(d.endsAt).valueOf()) return 'EXPIRED';
+    if (d.usageLimit != null && d.redemptionCount >= d.usageLimit) return 'EXHAUSTED';
+    return 'ACTIVE';
+}
+
+function discountValue(d) {
+    return d.type === 'PERCENT' ? `${fmtMoney(d.value)}%` : `$${fmtMoney(d.value)}`;
+}
+
+function discountWindow(d) {
+    if (!d.startsAt && !d.endsAt) return 'Always';
+    return `${d.startsAt ? fmtDate(d.startsAt) : '—'} → ${d.endsAt ? fmtDate(d.endsAt) : '—'}`;
+}
+
+function toLocalInput(value) {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.valueOf())) return '';
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+async function loadAdminDiscounts() {
+    const el = document.getElementById('panel-discounts');
+    el.innerHTML = loadingMarkup('Loading discounts');
+    try {
+        const discounts = await api('/discounts');
+        el.innerHTML = `
+      <div class="flex items-center justify-between mb-4">
+        <div class="font-bebas text-[1.1rem] tracking-[0.2em] text-line-bright">Discounts (${discounts.length})</div>
+        <button class="${btnBaseClass} ${btnMdClass}" id="newDiscountBtn">+ New Code</button>
+      </div>
+      ${discounts.length === 0 ? emptyMarkup('No discount codes yet') : `
+      <div class="${tableWrapClass}">
+        <table class="${tableClass}">
+          <thead><tr>
+            <th class="${thClass}">Code</th>
+            <th class="${thClass}">Type</th>
+            <th class="${thClass}">Value</th>
+            <th class="${thClass}">Min Subtotal</th>
+            <th class="${thClass}">Cap</th>
+            <th class="${thClass}">Window</th>
+            <th class="${thClass}">Usage</th>
+            <th class="${thClass}">Status</th>
+            <th class="${thClass}">Actions</th>
+          </tr></thead>
+          <tbody>
+            ${discounts.map(d => `
+              <tr>
+                <td class="${tdClass} font-bebas tracking-[0.12em] text-line-bright">${escapeHtml(d.code)}</td>
+                <td class="${tdClass}">${escapeHtml(d.type)}</td>
+                <td class="${tdClass}">${discountValue(d)}</td>
+                <td class="${tdClass}">$${fmtMoney(d.minSubtotal ?? 0)}</td>
+                <td class="${tdClass}">${d.maxDiscountAmount != null ? `$${fmtMoney(d.maxDiscountAmount)}` : '—'}</td>
+                <td class="${tdClass}">${escapeHtml(discountWindow(d))}</td>
+                <td class="${tdClass}">${d.redemptionCount}${d.usageLimit != null ? ` / ${d.usageLimit}` : ''}</td>
+                <td class="${tdClass}">${statusPill(discountStatus(d))}</td>
+                <td class="${tdClass} whitespace-nowrap">
+                  <button class="${btnBaseClass} ${btnSmClass}" data-edit-discount="${escapeHtml(d.id)}">Edit</button>
+                  <button class="${btnBaseClass} ${btnSmClass} ${d.active ? btnDangerClass : btnSuccessClass}" data-toggle-discount="${escapeHtml(d.id)}">${d.active ? 'Deactivate' : 'Activate'}</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`}`;
+
+        document.getElementById('newDiscountBtn').addEventListener('click', () => openDiscountModal(null));
+        el.querySelectorAll('[data-edit-discount]').forEach(btn => {
+            const discount = discounts.find(d => String(d.id) === btn.dataset.editDiscount);
+            btn.addEventListener('click', () => openDiscountModal(discount));
+        });
+        el.querySelectorAll('[data-toggle-discount]').forEach(btn => {
+            const discount = discounts.find(d => String(d.id) === btn.dataset.toggleDiscount);
+            btn.addEventListener('click', () => {
+                if (!discount) return;
+                const next = !discount.active;
+                const apply = async () => {
+                    try {
+                        await api(`/discounts/${discount.id}`, {method: 'PUT', body: JSON.stringify({active: next})});
+                        showToast(`Discount ${next ? 'activated' : 'deactivated'}`);
+                        loadAdminDiscounts();
+                    } catch (e) {
+                        showToast(e.message, 'error');
+                    }
+                };
+                if (next) apply();
+                else confirmDialog(`Deactivate ${discount.code}? Customers will no longer be able to redeem it.`, apply);
+            });
+        });
+    } catch (e) {
+        el.innerHTML = emptyMarkup(e.message);
+    }
+}
+
+function openDiscountModal(discount) {
+    const isEdit = !!discount;
+    const d = discount || {};
+    openModal(`
+    <div class="relative w-[min(620px,95vw)] max-h-[90vh] overflow-y-auto border border-border bg-surface2 p-7">
+      <button class="absolute top-3.5 right-3.5 text-muted text-xl hover:text-line-bright" onclick="document.getElementById('modal-bg').remove()">✕</button>
+      <div class="font-bebas text-[1.3rem] tracking-[0.2em] text-line-bright mb-5">${isEdit ? 'Edit Discount' : 'New Discount'}</div>
+      <div class="${formClass}">
+        <div class="${formRowClass}">
+          <div><label class="${labelClass}">Code</label><input class="${inputClass}" id="md-code" maxlength="32" placeholder="SAVE10" value="${isEdit ? escapeHtml(d.code) : ''}"></div>
+          <div><label class="${labelClass}">Type</label>
+            <select class="${selectClass}" id="md-type">
+              <option value="PERCENT" ${isEdit && d.type === 'PERCENT' ? 'selected' : ''}>Percent</option>
+              <option value="FIXED" ${isEdit && d.type === 'FIXED' ? 'selected' : ''}>Fixed</option>
+            </select>
+          </div>
+        </div>
+        <div class="${formRowClass}">
+          <div><label class="${labelClass}">Value</label><input class="${inputClass}" id="md-value" type="number" min="0.01" step="0.01" value="${isEdit ? escapeHtml(d.value) : ''}"></div>
+          <div><label class="${labelClass}">Minimum Subtotal</label><input class="${inputClass}" id="md-min" type="number" min="0" step="0.01" value="${isEdit ? escapeHtml(d.minSubtotal ?? 0) : '0'}"></div>
+        </div>
+        <div class="${formRowClass}">
+          <div><label class="${labelClass}">Max Discount Cap ${isEdit ? '(blank = keep)' : '(optional)'}</label><input class="${inputClass}" id="md-cap" type="number" min="0.01" step="0.01" value="${isEdit && d.maxDiscountAmount != null ? escapeHtml(d.maxDiscountAmount) : ''}"></div>
+          <div><label class="${labelClass}">Usage Limit ${isEdit ? '(blank = keep)' : '(optional)'}</label><input class="${inputClass}" id="md-limit" type="number" min="1" step="1" value="${isEdit && d.usageLimit != null ? escapeHtml(d.usageLimit) : ''}"></div>
+        </div>
+        <div class="${formRowClass}">
+          <div><label class="${labelClass}">Starts At ${isEdit ? '(blank = keep)' : '(optional)'}</label><input class="${inputClass}" id="md-start" type="datetime-local" value="${toLocalInput(d.startsAt)}"></div>
+          <div><label class="${labelClass}">Ends At ${isEdit ? '(blank = keep)' : '(optional)'}</label><input class="${inputClass}" id="md-end" type="datetime-local" value="${toLocalInput(d.endsAt)}"></div>
+        </div>
+        <label class="flex items-center gap-2 text-[0.65rem] tracking-[0.15em] uppercase text-muted">
+          <input type="checkbox" id="md-active" class="accent-secondary" ${isEdit ? (d.active ? 'checked' : '') : 'checked'}>
+          Active
+        </label>
+      </div>
+      <div class="mt-5 flex justify-end gap-2.5">
+        <button class="${btnBaseClass} ${btnMdClass}" id="md-save">${isEdit ? 'Update' : 'Create'}</button>
+      </div>
+    </div>`);
+
+    document.getElementById('md-save').addEventListener('click', async () => {
+        const code = document.getElementById('md-code').value.trim().toUpperCase();
+        const type = document.getElementById('md-type').value;
+        const value = parseFloat(document.getElementById('md-value').value);
+        const minSubtotal = parseFloat(document.getElementById('md-min').value || '0');
+        const cap = document.getElementById('md-cap').value.trim();
+        const limit = document.getElementById('md-limit').value.trim();
+        const startsAt = document.getElementById('md-start').value;
+        const endsAt = document.getElementById('md-end').value;
+        const active = document.getElementById('md-active').checked;
+
+        if (!code) return showToast('Discount code is required', 'error');
+        if (!Number.isFinite(value) || value <= 0) return showToast('Value must be greater than zero', 'error');
+        if (type === 'PERCENT' && value > 100) return showToast('Percent discounts cannot exceed 100', 'error');
+        if (startsAt && endsAt && new Date(startsAt) >= new Date(endsAt)) return showToast('Start must be before end', 'error');
+
+        const body = {
+            code,
+            type,
+            value,
+            minSubtotal: Number.isFinite(minSubtotal) ? minSubtotal : 0,
+            active,
+        };
+        if (cap) body.maxDiscountAmount = parseFloat(cap);
+        if (limit) body.usageLimit = parseInt(limit, 10);
+        if (startsAt) body.startsAt = new Date(startsAt).toISOString();
+        if (endsAt) body.endsAt = new Date(endsAt).toISOString();
+
+        try {
+            if (isEdit) await api(`/discounts/${d.id}`, {method: 'PUT', body: JSON.stringify(body)});
+            else await api('/discounts', {method: 'POST', body: JSON.stringify(body)});
+            closeModal();
+            showToast(isEdit ? 'Discount updated' : 'Discount created');
+            loadAdminDiscounts();
+        } catch (e) {
+            showToast(e.message, 'error');
+        }
+    });
+}
 
 async function loadAdminUsers() {
     const el = document.getElementById('panel-users');
