@@ -478,6 +478,92 @@ Clear the entire cart.
 
 ---
 
+## Discount Module
+
+**Base:** `/api/v1/discounts`
+
+All codes are stored upper-case and compared case-insensitively. The preview endpoint is rate-limited per user (default 20 requests/minute); exceeding it returns `400` with a "Too many discount code checks" message. Failures never reveal whether another code exists.
+
+### POST `/api/v1/discounts/validate`
+Preview a code against the current user's cart. See `CR-02` / MR-26.
+
+**Controller:** `DiscountController.java`
+
+**🔒 CUSTOMER only**
+
+**Request:**
+```json
+{
+  "code": "SAVE10"
+}
+```
+
+**Response** `200 OK` (an ineligible code still returns `200`, with `eligible: false`):
+```json
+{
+  "code": "SAVE10",
+  "type": "PERCENT",
+  "value": 10,
+  "subtotal": 59.98,
+  "discountAmount": 6.00,
+  "totalAmount": 53.98,
+  "eligible": true,
+  "message": "10% off your order"
+}
+```
+
+---
+
+### POST `/api/v1/discounts`
+Create a discount code.
+
+**Controller:** `DiscountController.java`
+
+**🔒 ADMIN only**
+
+**Request:**
+```json
+{
+  "code": "SAVE10",
+  "type": "PERCENT",
+  "value": 10,
+  "minSubtotal": 0,
+  "maxDiscountAmount": null,
+  "startsAt": null,
+  "endsAt": null,
+  "usageLimit": null,
+  "active": true
+}
+```
+
+**Response** `201 Created` — a `DiscountResponse` with `redemptionCount: 0`.
+
+---
+
+### GET `/api/v1/discounts`
+List codes (newest first) with redemption counts.
+
+**Controller:** `DiscountController.java`
+
+**🔒 ADMIN only**
+
+**Response** `200 OK` — array of `DiscountResponse`.
+
+---
+
+### PUT `/api/v1/discounts/{id}`
+Update a code's definition, window, limits or active flag. There is no hard delete.
+
+**Controller:** `DiscountController.java`
+
+**🔒 ADMIN only**
+
+Omitted fields are left unchanged.
+
+**Response** `200 OK` — the updated `DiscountResponse`.
+
+---
+
 ## Order Module
 
 **Base:** `/api/v1/orders`
@@ -489,12 +575,24 @@ Create an order from the current user's cart.
 
 **🔒 CUSTOMER only**
 
+**Request** (optional; omit the body or send `{}` for no discount):
+```json
+{
+  "discountCode": "SAVE10"
+}
+```
+
+The discount is validated and redeemed atomically with the order. An ineligible code returns `400` with the same message as the preview and leaves stock, orders and redemptions unchanged.
+
 **Response** `201 Created`:
 ```json
 {
   "id": 1,
   "userId": 1,
-  "totalAmount": 59.98,
+  "subtotal": 59.98,
+  "discountAmount": 6.00,
+  "discountCode": "SAVE10",
+  "totalAmount": 53.98,
   "status": "PENDING",
   "createdAt": "2026-05-17T00:00:00Z",
   "items": [
@@ -508,6 +606,8 @@ Create an order from the current user's cart.
   ]
 }
 ```
+
+`totalAmount` remains the final payable amount. Historical orders created before Flyway V4 are returned with `subtotal = totalAmount`, `discountAmount = 0` and `discountCode = null`.
 
 ---
 
@@ -547,6 +647,19 @@ Get line items for an order.
 **🔒 Authenticated** (owner or admin)
 
 **Response** `200 OK` — array of `OrderItemResponse`.
+
+---
+
+### POST `/api/v1/orders/{orderId}/cancel`
+Cancel the authenticated customer's own pending order.
+
+**Controller:** `OrderController.java`
+
+**🔒 CUSTOMER only**
+
+**Response** `200 OK` — `OrderResponse` with status `CANCELLED`.
+
+The operation is idempotent: cancelling an already cancelled order returns `200` without returning stock or creating another notification. A completed order returns `409 Conflict`; a non-owned order returns `404 Not Found`.
 
 ---
 
@@ -921,6 +1034,94 @@ Uses Strategy pattern:
   "totalCount": 10
 }
 ```
+
+---
+
+## Chat Module (CR-03)
+
+**Base:** `/api/v1/chat` — **all endpoints require the `CUSTOMER` role**. Every tool is customer-scoped; state-changing tools never execute from a chat message alone.
+
+### POST `/api/v1/chat/messages`
+Send a message. A read-only tool (catalogue search, product details, recommendations, own orders) runs immediately; a write tool returns a pending action.
+
+**Request:**
+```json
+{ "sessionId": 1, "message": "add 2 of Wireless Mouse to cart" }
+```
+`sessionId` is optional — omit it to start a new session. `message` is required, max 1000 characters.
+
+**Response** `200 OK`:
+```json
+{
+  "sessionId": 1,
+  "messageId": 12,
+  "reply": "I can do that — please confirm: Add 2 × Wireless Mouse to your cart",
+  "sources": [],
+  "pendingAction": {
+    "id": 7,
+    "tool": "add_to_cart",
+    "summary": "Add 2 × Wireless Mouse to your cart",
+    "status": "PENDING_CONFIRMATION",
+    "expiresAt": "2026-12-06T14:05:00Z",
+    "idempotencyKey": "6e4b…"
+  },
+  "createdAt": "2026-12-06T14:00:00Z"
+}
+```
+
+### GET `/api/v1/chat/sessions/{sessionId}/messages`
+Own session history. `404` for another customer's session.
+
+### DELETE `/api/v1/chat/sessions/{sessionId}`
+`204`. Removes messages and pending actions.
+
+### POST `/api/v1/chat/actions/{actionId}/confirm`
+Executes a pending action through the existing service layer. The `idempotencyKey` must match the one returned with the action; replaying it returns the original result without repeating the action.
+
+**Request:** `{ "idempotencyKey": "6e4b…" }`
+
+**Response** `200 OK`:
+```json
+{
+  "actionId": 7,
+  "status": "EXECUTED",
+  "summary": "Add 2 × Wireless Mouse to your cart",
+  "details": "Done — 2 × Wireless Mouse is in your cart. Your cart now holds 2 item(s).",
+  "relatedEntityType": "cart",
+  "relatedEntityId": 1
+}
+```
+
+### DELETE `/api/v1/chat/actions/{actionId}`
+`204`. Discards a pending action (`CANCELLED`); nothing is executed.
+
+### Available tools
+
+| Tool | Kind | Effect |
+|---|---|---|
+| `search_products`, `get_product_details`, `get_recommendations` | Read | Grounded catalogue answers with product source links |
+| `get_my_orders` | Read | Caller's own orders only |
+| `add_to_cart`, `remove_from_cart` | Write, confirm | Existing cart services, quantity 1–10 |
+| `create_order` | Write, confirm | Creates a `PENDING` order; payment stays on the payment page |
+| `cancel_order` | Write, confirm | Caller's own pending order, stock returned |
+| `join_waitlist` | Write, confirm | Existing waiting-list checks |
+
+No tool can process payments, issue refunds, change prices/stock, access another customer's data or call an admin endpoint. `RECO_CHAT_ACTIONS_ENABLED=false` removes every write tool from the model's tool list.
+
+### Configuration
+
+| Property | Env var | Default |
+|---|---|---|
+| `app.chat.provider` | `RECO_CHAT_PROVIDER` | `mock` |
+| `app.chat.base-url` | `RECO_CHAT_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `app.chat.api-key` | `RECO_CHAT_API_KEY` | — (Gemini key, required for `http`, server-side only) |
+| `app.chat.model` | `RECO_CHAT_MODEL` | `gemini-3.5-flash-lite` |
+| `app.chat.timeout-ms` | `RECO_CHAT_TIMEOUT_MS` | `5000` |
+| `app.chat.rate-limit-per-minute` | `RECO_CHAT_RATE_LIMIT` | `10` |
+| `app.chat.actions.enabled` | `RECO_CHAT_ACTIONS_ENABLED` | `true` |
+| `app.chat.confirmation-ttl-minutes` | `RECO_CHAT_ACTION_TTL` | `5` |
+| `app.chat.actions.max-quantity` | `RECO_CHAT_MAX_QUANTITY` | `10` |
+| `app.chat.actions.max-order-total` | `RECO_CHAT_MAX_ORDER_TOTAL` | `1000.00` |
 
 ---
 

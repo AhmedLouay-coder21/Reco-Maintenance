@@ -1,0 +1,28 @@
+CR-02 / MR-26 — frontend build and responsive walkthrough
+Date: 2026-12-07
+
+$ cd frontend && npm run build
+dist/assets/index-5gzKwq2N.css               82.59 kB │ gzip: 12.85 kB
+dist/assets/index-CF6cMP_a.js               160.50 kB │ gzip: 33.41 kB
+✓ built in 236ms
+exit=0
+
+Live walkthrough (Vite dev server on :5173, Spring Boot on :8080, PostgreSQL 18):
+1. Customer adds 2 × CR02 Widget ($29.99) to the cart → subtotal $59.98.
+2. Cart drawer: apply SAVE10 → "DISCOUNT (SAVE10) −$6.00", "TOTAL $53.98".
+3. /payment: re-apply SAVE10 (page state only, not URL/localStorage) → same breakdown.
+4. Place order with {"discountCode":"SAVE10"} → order #3 stores subtotal 59.98,
+   discountAmount 6.00, discountCode SAVE10, totalAmount 53.98.
+5. Pay the displayed total 53.98 → payment SUCCESS, order COMPLETED.
+6. My Orders: "#3  $59.98  -$6.00 (SAVE10)  $53.98  COMPLETED".
+
+Screenshots:
+- CR-02-cart-drawer-desktop.png (1440×1000)
+- CR-02-payment-desktop.png (1440×1000)
+- CR-02-order-history-desktop.png (1440×1000)
+- CR-02-cart-drawer-390.png (390×844)
+- CR-02-payment-390.png (390×844)
+- CR-02-order-history-390.png (390×844)
+
+Responsive check at 390 px: document.scrollWidth = 390, clientWidth = 390 (no horizontal page
+overflow). The order-history table scrolls inside its existing overflow-x-auto container.

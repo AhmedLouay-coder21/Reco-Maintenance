@@ -3,6 +3,7 @@ import { showToast } from '../utils/alert.js';
 import { PaymentView } from './payment.js';
 import { confirmDialog } from '../utils/confirm.js';
 import { escapeHtml } from '../utils/escape.js';
+import { ChatToggleButton } from '../components/components.js';
 
 const token = () => localStorage.getItem('auth_token');
 
@@ -133,6 +134,9 @@ function AdminShell() {
 function CustomerShell() {
     const name = getUserFirstName();
     const initial = name[0].toUpperCase();
+    const assistantToggle = getUserRole() === 'CUSTOMER'
+      ? ChatToggleButton(`w-full ${navItemBaseClass} ${navItemInactiveClass}`, true)
+      : '';
     return `
   <div id="dash-root" class="min-h-screen flex bg-main text-(--color-white) font-josefin">
     <aside class="w-[220px] min-h-screen flex-shrink-0 bg-surface border-r border-border flex flex-col sticky top-0 h-screen overflow-y-auto max-md:w-16">
@@ -140,6 +144,7 @@ function CustomerShell() {
         RECO<span class="block text-[0.65rem] tracking-[0.25em] text-muted mt-0.5 max-md:hidden">My Channel</span>
       </div>
       <nav class="flex-1 py-4">
+        ${assistantToggle}
         <div class="${navSectionClass}">Discover</div>
         <div class="${navItemBaseClass} ${navItemActiveClass}" data-panel="recs"><span class="text-[1rem] w-4 text-center">◎</span><span class="max-md:hidden">For You</span></div>
         <div class="${navSectionClass}">My Account</div>
@@ -955,15 +960,18 @@ async function loadCustomerOrders() {
       <div class="flex items-center justify-between mb-4"><div class="font-bebas text-[1.1rem] tracking-[0.2em] text-line-bright">My Orders (${orders.length})</div></div>
       <div class="${tableWrapClass}">
         <table class="${tableClass}">
-          <thead><tr><th class="${thClass}">Order ID</th><th class="${thClass}">Total</th><th class="${thClass}">Status</th><th class="${thClass}">Date</th><th class="${thClass}">Details</th></tr></thead>
+          <thead><tr><th class="${thClass}">Order ID</th><th class="${thClass}">Subtotal</th><th class="${thClass}">Discount</th><th class="${thClass}">Total</th><th class="${thClass}">Status</th><th class="${thClass}">Date</th><th class="${thClass}">Details</th><th class="${thClass}">Action</th></tr></thead>
           <tbody>
             ${orders.map(o => `
               <tr>
                 <td class="${tdClass}">#${o.id}</td>
+                <td class="${tdClass}">$${fmtMoney(o.subtotal ?? o.totalAmount)}</td>
+                <td class="${tdClass} text-emerald-300">${o.discountCode ? `-$${fmtMoney(o.discountAmount)} (${escapeHtml(o.discountCode)})` : '—'}</td>
                 <td class="${tdClass}">$${fmtMoney(o.totalAmount)}</td>
                 <td class="${tdClass}">${statusPill(o.status)}</td>
                 <td class="${tdClass}">${fmtDate(o.createdAt)}</td>
                 <td class="${tdClass}"><button class="${btnBaseClass} ${btnSmClass}" data-view-order="${escapeHtml(o.id)}">View</button></td>
+                <td class="${tdClass}">${o.status === 'PENDING' ? `<button class="${btnBaseClass} ${btnSmClass} ${btnDangerClass}" data-cancel-order="${escapeHtml(o.id)}">Cancel</button>` : '—'}</td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -977,7 +985,12 @@ async function loadCustomerOrders() {
             <div class="relative w-[min(520px,95vw)] max-h-[90vh] overflow-y-auto border border-border bg-surface2 p-7">
               <button class="absolute top-3.5 right-3.5 text-muted text-xl hover:text-line-bright" onclick="document.getElementById('modal-bg').remove()">✕</button>
               <div class="font-bebas text-[1.3rem] tracking-[0.2em] text-line-bright mb-5">Order #${escapeHtml(order.id)}</div>
-              <div class="mb-4">${statusPill(order.status)} · $${fmtMoney(order.totalAmount)} · ${fmtDate(order.createdAt)}</div>
+              <div class="mb-4">${statusPill(order.status)} · ${fmtDate(order.createdAt)}</div>
+              <div class="mb-4 grid gap-1.5 text-[0.72rem] tracking-[0.1em] uppercase">
+                <div class="flex justify-between text-muted"><span>Subtotal</span><span>$${fmtMoney(order.subtotal ?? order.totalAmount)}</span></div>
+                ${order.discountCode ? `<div class="flex justify-between text-emerald-300"><span>Discount (${escapeHtml(order.discountCode)})</span><span>-$${fmtMoney(order.discountAmount)}</span></div>` : ''}
+                <div class="flex justify-between border-t border-border pt-1.5 font-semibold text-line-bright"><span>Total</span><span>$${fmtMoney(order.totalAmount)}</span></div>
+              </div>
               <div class="${tableWrapClass}">
                 <table class="${tableClass}">
                   <thead><tr><th class="${thClass}">Product</th><th class="${thClass}">Qty</th><th class="${thClass}">Price</th></tr></thead>
@@ -990,6 +1003,20 @@ async function loadCustomerOrders() {
                 } catch (e) {
                     showToast(e.message, 'error');
                 }
+            });
+        });
+        el.querySelectorAll('[data-cancel-order]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const orderId = btn.dataset.cancelOrder;
+                confirmDialog(`Cancel order #${escapeHtml(orderId)}? Its stock will be returned immediately.`, async () => {
+                    try {
+                        await api(`/orders/${orderId}/cancel`, { method: 'POST' });
+                        showToast('Order cancelled and stock returned', 'success');
+                        loadCustomerOrders();
+                    } catch (e) {
+                        showToast(e.message || 'Could not cancel order', 'error');
+                    }
+                });
             });
         });
     } catch (e) {

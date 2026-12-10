@@ -4,6 +4,7 @@ import com.Reco.backend.dto.response.OrderItemResponse;
 import com.Reco.backend.dto.response.OrderResponse;
 import com.Reco.backend.exception.CartEmptyException;
 import com.Reco.backend.exception.InsufficientStockException;
+import com.Reco.backend.exception.OrderCancellationNotEligibleException;
 import com.Reco.backend.exception.OrderNotEligibleException;
 import com.Reco.backend.exception.ResourceNotFoundException;
 import com.Reco.backend.model.*;
@@ -40,6 +41,7 @@ public class OrderService {
     private final CartService cartService;
     private final NotificationService notificationService;
     private final WaitingListService waitingListService;
+    private final DiscountService discountService;
 
     @Value("${app.orders.cancel-after-minutes:30}")
     private long cancelAfterMinutes;
@@ -49,6 +51,10 @@ public class OrderService {
 
 
     public OrderResponse createOrder() {
+        return createOrder(null);
+    }
+
+    public OrderResponse createOrder(String discountCode) {
         User user = getCurrentUser();
         Cart cart = cartService.getOrCreateCart(user);
         List<CartItem> cartItems = cartItemRepository.findByCart(cart);
@@ -57,9 +63,19 @@ public class OrderService {
             throw new CartEmptyException("Cart is empty");
         }
 
-        BigDecimal totalAmount = cartItems.stream()
+        BigDecimal subtotal = cartItems.stream()
                 .map(this::cartLineTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, java.math.RoundingMode.HALF_UP);
+
+        // CR-02: validate the code before any stock is touched so a bad code is a clean 400.
+        DiscountService.AppliedDiscount applied = (discountCode == null || discountCode.isBlank())
+                ? null
+                : discountService.applyToOrder(discountCode, subtotal, user);
+        BigDecimal discountAmount = applied == null
+                ? BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP)
+                : applied.amount();
+        BigDecimal totalAmount = subtotal.subtract(discountAmount).setScale(2, java.math.RoundingMode.HALF_UP);
 
         // Lock and deduct in deterministic product ID order to prevent overselling and deadlocks
         List<CartItem> sortedItems = cartItems.stream()
@@ -82,10 +98,24 @@ public class OrderService {
         Order order = Order.builder()
                 .user(user)
                 .status(OrderStatus.PENDING)
+                .subtotal(subtotal)
+                .discountAmount(discountAmount)
+                .discountCode(applied == null ? null : applied.code())
                 .totalAmount(totalAmount)
                 .build();
 
         Order savedOrder = orderRepository.save(order);
+
+        // The discount row is locked and its redemption recorded inside this transaction.
+        if (applied != null) {
+            BigDecimal redeemed = discountService.redeem(applied.code(), subtotal, user, savedOrder);
+            if (redeemed.compareTo(discountAmount) != 0) {
+                savedOrder.setDiscountAmount(redeemed);
+                savedOrder.setTotalAmount(subtotal.subtract(redeemed)
+                        .setScale(2, java.math.RoundingMode.HALF_UP));
+                orderRepository.save(savedOrder);
+            }
+        }
 
         List<OrderItem> orderItems = cartItems.stream()
                 .map(item -> OrderItem.builder()
@@ -156,13 +186,21 @@ public class OrderService {
             throw new OrderNotEligibleException("Cancelled order cannot change status");
         }
         if (status == OrderStatus.CANCELLED) {
-            restoreOrderStock(order);
+            return applyCancellation(order, CancellationReason.ADMIN);
         }
         order.setStatus(status);
         Order updated = orderRepository.save(order);
         notificationService.notifyOrderStatusChange(updated, status);
 
         return toResponse(updated);
+    }
+
+    /** Customer-only cancellation path: owned pending orders may be cancelled once. */
+    public OrderResponse cancelOrder(Long orderId) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+        verifyOrderOwnership(order);
+        return applyCancellation(order, CancellationReason.CUSTOMER);
     }
 
     @Transactional(readOnly = true)
@@ -184,6 +222,7 @@ public class OrderService {
         if (order.getStatus() != OrderStatus.CANCELLED) {
             restoreOrderStock(order);
         }
+        discountService.releaseRedemption(order);
         notificationRepository.detachOrder(order);
         paymentRepository.findByOrder(order).ifPresent(paymentRepository::delete);
         List<OrderItem> items = orderItemRepository.findByOrder(order);
@@ -206,6 +245,27 @@ public class OrderService {
             entityManager.refresh(product);
             waitingListService.notifyWaitingCustomers(product, previousStock);
         }
+    }
+
+    /** Shared, locked and idempotent cancellation transition for every cancellation path. */
+    private OrderResponse applyCancellation(Order order, CancellationReason reason) {
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            return toResponse(order);
+        }
+        if (order.getStatus() == OrderStatus.COMPLETED) {
+            throw new OrderCancellationNotEligibleException("Completed orders cannot be cancelled. Please contact support for a refund.");
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new OrderCancellationNotEligibleException("Only pending orders can be cancelled.");
+        }
+
+        restoreOrderStock(order);
+        // CR-02: an unpaid order's coupon becomes reusable when it is cancelled.
+        discountService.releaseRedemption(order);
+        order.setStatus(OrderStatus.CANCELLED);
+        Order updated = orderRepository.save(order);
+        notificationService.notifyOrderStatusChange(updated, OrderStatus.CANCELLED, reason);
+        return toResponse(updated);
     }
 
     private BigDecimal cartLineTotal(CartItem item) {
@@ -234,6 +294,9 @@ public class OrderService {
         return new OrderResponse(
                 order.getId(),
                 order.getUser().getId(),
+                order.getSubtotal() != null ? order.getSubtotal() : order.getTotalAmount(),
+                order.getDiscountAmount() != null ? order.getDiscountAmount() : BigDecimal.ZERO,
+                order.getDiscountCode(),
                 order.getTotalAmount(),
                 order.getStatus(),
                 order.getCreatedAt(),
@@ -262,11 +325,8 @@ public class OrderService {
                 OrderStatus.PENDING, Instant.now().minus(cancelAfterMinutes, ChronoUnit.MINUTES));
 
         for (Order order : pending) {
-            // MR-14/MR-21: returning stock may wake waiting customers.
-            restoreOrderStock(order);
-            order.setStatus(OrderStatus.CANCELLED);
-            Order updated = orderRepository.save(order);
-            notificationService.notifyOrderStatusChange(updated, OrderStatus.CANCELLED);
+            orderRepository.findByIdForUpdate(order.getId())
+                    .ifPresent(lockedOrder -> applyCancellation(lockedOrder, CancellationReason.PAYMENT_TIMEOUT));
         }
     }
 }

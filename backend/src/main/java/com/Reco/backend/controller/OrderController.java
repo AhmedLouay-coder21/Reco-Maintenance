@@ -1,5 +1,6 @@
 package com.Reco.backend.controller;
 
+import com.Reco.backend.dto.request.CreateOrderRequest;
 import com.Reco.backend.dto.request.OrderStatusUpdateRequest;
 import com.Reco.backend.dto.request.PaymentProcessRequest;
 import com.Reco.backend.dto.response.OrderItemResponse;
@@ -33,8 +34,17 @@ public class OrderController {
     @Operation(summary = "Place an order from the current cart")
     @PostMapping
     @PreAuthorize("hasRole('CUSTOMER')")
-    public ResponseEntity<OrderResponse> createOrder() {
-        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder());
+    public ResponseEntity<OrderResponse> createOrder(
+            @RequestBody(required = false) CreateOrderRequest request) {
+        String discountCode = request == null ? null : request.getDiscountCode();
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder(discountCode));
+    }
+
+    @Operation(summary = "Cancel the authenticated customer's own pending order")
+    @PostMapping("/{orderId}/cancel")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<OrderResponse> cancelOrder(@PathVariable Long orderId) {
+        return ResponseEntity.ok(orderService.cancelOrder(orderId));
     }
 
     @Operation(summary = "List the authenticated customer's orders, optionally filtered by status")

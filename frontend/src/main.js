@@ -14,8 +14,10 @@ import { ProductView } from './pages/product.js'
 import { PaymentView } from './pages/payment.js'
 import { AboutView } from './pages/about.js'
 import { showToast } from './utils/alert.js'
+import { initChatWidget } from './components/chat.js'
 
 route()
+initChatWidget()
 
 // Poll notifications and surface new unread ones as toasts.
 function startNotificationPoller(interval = 10000) {

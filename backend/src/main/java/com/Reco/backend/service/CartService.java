@@ -186,7 +186,9 @@ public class CartService {
                 cart.getUpdatedAt(),
                 items,
                 totalQuantity,
-                subtotal
+                subtotal,
+                BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP),
+                null
         );
     }
 }

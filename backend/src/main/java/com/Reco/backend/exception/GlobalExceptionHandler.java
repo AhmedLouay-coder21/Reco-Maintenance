@@ -125,6 +125,14 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler(OrderCancellationNotEligibleException.class)
+    public ResponseEntity<Map<String, Object>> handleOrderCancellationNotEligible(
+            OrderCancellationNotEligibleException ex, WebRequest request) {
+        return new ResponseEntity<>(
+                errorBody(HttpStatus.CONFLICT, "Conflict", ex.getMessage(), request),
+                HttpStatus.CONFLICT);
+    }
+
     @ExceptionHandler(DuplicatePaymentException.class)
     public ResponseEntity<Map<String, Object>> handleDuplicatePayment(
             DuplicatePaymentException ex, WebRequest request) {
@@ -187,6 +195,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DuplicateProductException.class)
     public ResponseEntity<Map<String, Object>> handleDuplicateProduct(
             DuplicateProductException ex, WebRequest request) {
+        return new ResponseEntity<>(
+                errorBody(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), request),
+                HttpStatus.BAD_REQUEST);
+    }
+    @ExceptionHandler(InvalidDiscountException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidDiscount(
+            InvalidDiscountException ex, WebRequest request) {
         return new ResponseEntity<>(
                 errorBody(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), request),
                 HttpStatus.BAD_REQUEST);

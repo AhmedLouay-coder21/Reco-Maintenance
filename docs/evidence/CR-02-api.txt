@@ -1,0 +1,93 @@
+CR-02 / MR-26 — live API evidence
+Date: 2026-12-07
+Base: http://localhost:8080/api/v1 (Spring Boot + PostgreSQL 18)
+
+1) Admin creates SAVE10 (AC-CR02-1)
+-----------------------------------
+POST /discounts   {"code":"save10","type":"PERCENT","value":10,"minSubtotal":0,"active":true}
+HTTP 201
+{"id":1,"code":"SAVE10","type":"PERCENT","value":10,"minSubtotal":0,
+ "maxDiscountAmount":null,"startsAt":null,"endsAt":null,"usageLimit":null,
+ "redemptionCount":0,"active":true,"createdAt":"2026-12-07T19:52:02.985832Z"}
+
+2) Preview against a cart of 2 × 29.99 (AC-CR02-2)
+--------------------------------------------------
+POST /discounts/validate   {"code":"save10"}
+{
+  "code": "SAVE10",
+  "type": "PERCENT",
+  "value": 10.0,
+  "subtotal": 59.98,
+  "discountAmount": 6.0,
+  "totalAmount": 53.98,
+  "eligible": true,
+  "message": "10% off your order"
+}
+
+3) Unknown code — 200 with eligible=false (AC-CR02-5)
+-----------------------------------------------------
+POST /discounts/validate   {"code":"nope"}
+{"code":"NOPE","type":null,"value":null,"subtotal":59.98,
+ "discountAmount":0.0,"totalAmount":59.98,"eligible":false,
+ "message":"Invalid discount code"}
+
+4) Order creation with the code (AC-CR02-3)
+-------------------------------------------
+POST /orders   {"discountCode":"save10"}
+HTTP 201
+{
+  "id": 3,
+  "userId": 4,
+  "subtotal": 59.98,
+  "discountAmount": 6.0,
+  "discountCode": "SAVE10",
+  "totalAmount": 53.98,
+  "status": "PENDING",
+  "createdAt": "...",
+  "items": [{"productId":1,"productName":"CR02 Widget","quantity":2,
+             "priceAtPurchase":29.99,"lineTotal":59.98}]
+}
+
+5) Pay the discounted total (AC-CR02-4)
+---------------------------------------
+POST /orders/3/payment
+{"amount":53.98,"paymentMethod":"CREDIT_CARD","paymentMethodDetails":"4111111111111111"}
+status SUCCESS amount 53.98
+
+GET /orders/3
+"subtotal": 59.98, "discountAmount": 6.0, "discountCode": "SAVE10",
+"totalAmount": 53.98, "status": "COMPLETED"
+
+6) Database state after two discounted orders
+---------------------------------------------
+$ psql ... -c "select code,redemption_count from discounts;"
+  code  | redemption_count
+--------+------------------
+ SAVE10 |                2
+
+$ psql ... -c "select id,user_id,order_id,amount from discount_redemptions;"
+ id | user_id | order_id | amount
+----+---------+----------+--------
+  1 |       2 |        2 |   6.00
+  2 |       4 |        3 |   6.00
+
+$ psql ... -c "select id,subtotal,discount_amount,discount_code,total_amount,status from orders order by id;"
+ id | subtotal | discount_amount | discount_code | total_amount | status
+----+----------+-----------------+---------------+--------------+-----------
+  1 |    42.00 |            0.00 |               |        42.00 | PENDING   (legacy row)
+  2 |    59.98 |            6.00 | SAVE10        |        53.98 | COMPLETED
+  3 |    59.98 |            6.00 | SAVE10        |        53.98 | COMPLETED
+
+7) One redemption per customer (AC-CR02-9)
+------------------------------------------
+The same customer's second preview of SAVE10 returns:
+{"eligible":false,"message":"You have already used this discount code"}
+(Two different customers each redeemed once, as rows 1 and 2 show.)
+
+8) Flyway history
+-----------------
+ version |         description          | success
+---------+----------------------------+---------
+ 1       | widen enum check constraints | t
+ 2       | create waiting list entries  | t
+ 3       | create discounts             | t

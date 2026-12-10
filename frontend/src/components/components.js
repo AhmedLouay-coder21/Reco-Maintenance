@@ -1,4 +1,5 @@
 import { Login } from '../pages/login.js';
+import { getUserRole, isAuthenticated } from '../api/auth.js';
 
 
 const localStorageTheme = localStorage.getItem("theme");
@@ -49,7 +50,23 @@ if (localStorageTheme === null) {
 
 const navLinkClass = 'text-[0.72rem] font-semibold tracking-[0.2em] uppercase text-muted hover:text-line-bright transition-all duration-300 hover:drop-shadow-[0_0_12px_var(--color-cursor-ring)]'
 
+export function ChatToggleButton(className, showLabel = false) {
+  return `
+    <button id="chat-toggle" type="button" title="Assistant Chat" aria-label="Assistant Chat"
+      aria-controls="chat-panel" aria-expanded="false" class="${className}">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0">
+        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 7.7 7.7 0 0 1-3.4-.8L4 20l1.5-4.1A7.5 7.5 0 1 1 20 11.5Z" />
+        <path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" />
+      </svg>
+      ${showLabel ? '<span class="max-md:hidden">Assistant Chat</span>' : ''}
+    </button>`;
+}
+
 export function Nav(links, currentPath = '/' , Login) {
+  const assistantToggle = isAuthenticated() && getUserRole() === 'CUSTOMER'
+    ? ChatToggleButton('h-10 w-10 border border-secondary/50 rounded-sm text-line-bright flex items-center justify-center hover:bg-secondary/10 transition-all')
+    : '';
   const linkItems = links.map(({ href, label }) => {
     const isActive = href === currentPath
     const activeClass = isActive ? 'text-line-bright' : ''
@@ -65,6 +82,7 @@ export function Nav(links, currentPath = '/' , Login) {
             class="mobile-nav-toggle md:hidden h-10 w-10 border border-secondary/50 rounded-sm text-line-bright text-xl flex items-center justify-center hover:bg-secondary/10 transition-all">
           ☰
         </button>
+        ${assistantToggle}
         <button id="loginBtn" class="cart-btn group flex items-center gap-2 px-5 py-2 border border-secondary/50 rounded-sm text-[0.72rem] font-semibold tracking-widest uppercase text-line-bright transition-all hover:bg-secondary/10 hover:shadow-[0_0_20px_var(--color-pulse-glow1)]">
           ⬡ Login
         </button>
