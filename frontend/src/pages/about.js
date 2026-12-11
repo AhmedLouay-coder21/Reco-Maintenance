@@ -4,7 +4,7 @@ import { NAV_LINKS, FOOTER_LINKS } from "../data/data.js"
 import ahmadLouayPhoto from "../assets/Ahmad Louay.jpeg"
 import ahmedNasserPhoto from "../assets/Ahmed Nasser.jpeg"
 import abdelrahmanHanyPhoto from "../assets/Abdelrahman Hany.jpeg"
-import bahaaElDeenPhoto from "../assets/Bahaa El Deen.png"
+import bahaaElDeenPhoto from "../assets/Bahaa El Deen.jpg"
 import yussufHassanPhoto from "../assets/Yussuf Hassan.jpeg"
 
 const ABOUT_STORIES = [
