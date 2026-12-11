@@ -64,7 +64,7 @@ export function ChatToggleButton(className, showLabel = false) {
 }
 
 export function Nav(links, currentPath = '/' , Login) {
-  const assistantToggle = isAuthenticated() && getUserRole() === 'CUSTOMER'
+  const assistantToggle = isAuthenticated() && isTokenValid() && getUserRole() === 'CUSTOMER'
     ? ChatToggleButton('h-10 w-10 border border-secondary/50 rounded-sm text-line-bright flex items-center justify-center hover:bg-secondary/10 transition-all')
     : '';
   const linkItems = links.map(({ href, label }) => {
