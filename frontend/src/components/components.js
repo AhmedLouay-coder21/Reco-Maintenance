@@ -1,5 +1,5 @@
 import { Login } from '../pages/login.js';
-import { getUserRole, isAuthenticated } from '../api/auth.js';
+import { getUserFirstName, getUserRole, isAuthenticated, isTokenValid } from '../api/auth.js';
 
 
 const localStorageTheme = localStorage.getItem("theme");
@@ -103,6 +103,21 @@ export function Nav(links, currentPath = '/' , Login) {
       </div>
     </nav>
     `
+}
+
+// Reflect the signed-in user in the shared nav: the login button becomes the
+// profile initial (linking to the dashboard) or, when signed out, opens login.
+export function syncAuthNav() {
+  const loginBtn = document.getElementById('loginBtn');
+  if (!loginBtn) return;
+  if (isAuthenticated() && isTokenValid()) {
+    loginBtn.className = 'cart-btn group flex items-center justify-center w-12 h-12 rounded-full border border-line-bright text-line-bright transition-all hover:bg-secondary/10 hover:shadow-[0_0_20px_var(--color-pulse-glow1)]';
+    loginBtn.textContent = getUserFirstName()[0].toUpperCase();
+    loginBtn.id = 'UserIcon';
+    loginBtn.addEventListener('click', () => { window.location.href = '/dashboard' });
+  } else {
+    loginBtn.addEventListener('click', Login);
+  }
 }
 
 export function bindMobileNav() {
