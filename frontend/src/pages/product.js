@@ -1,4 +1,4 @@
-import { api, getUserFirstName, isAuthenticated, isTokenValid } from '../api/auth.js';
+import { api, getUserFirstName, getUserRole, isAuthenticated, isTokenValid } from '../api/auth.js';
 import { Login } from './login.js';
 import { DashboardView } from './dashboard.js';
 import { showToast } from '../utils/alert.js';
@@ -226,6 +226,11 @@ function renderProduct(product) {
           : ''}
 
         <div class="flex flex-col gap-2">
+          ${getUserRole() === 'ADMIN'
+            ? `<div class="w-full px-6 py-4 border border-border text-center text-[0.62rem] tracking-[0.2em] uppercase text-muted">
+            Admin preview — purchasing is disabled
+          </div>`
+            : `
           <label for="product-quantity" class="flex items-center justify-between text-[0.62rem] tracking-[0.2em] uppercase text-muted">
             Quantity
             <input id="product-quantity" type="number" min="1" step="1" value="1"
@@ -239,7 +244,7 @@ function renderProduct(product) {
           </button>
           <button id="product-buy-now" class="w-full px-6 py-4 border border-line-bright bg-line-bright/10 text-line-bright text-[0.72rem] tracking-[0.2em] uppercase font-semibold hover:bg-line-bright/20 hover:shadow-[0_0_25px_rgba(120,238,200,.35)] transition-all">
             Buy Now → Payment
-          </button>`}
+          </button>`}`}
         </div>
       </div>
     </div>

@@ -6,7 +6,7 @@ import {
   Marquee, FeatureCard,
   StatCard
 } from '../components/components.js'
-import { api, isAuthenticated, isTokenValid } from '../api/auth.js'
+import { api, getUserRole, isAuthenticated, isTokenValid } from '../api/auth.js'
 import { showToast } from '../utils/alert.js'
 import { escapeHtml } from '../utils/escape.js'
 import { addToCart, bindEvents, fetchCategories, goToProduct, loadCart, productCard, skeletonGrid } from './products.js'
@@ -15,6 +15,9 @@ export function HomeView() {
   setTimeout(() => {
     void initHomePage()
   }, 0)
+
+  // Administrators cannot own a cart, so keep the customer cart UI out of their page.
+  const hideCart = getUserRole() === 'ADMIN'
 
   return `
     <main class="home-page">
@@ -88,7 +91,7 @@ export function HomeView() {
 
     <!-- floating cart button -->
     <button id="cart-fab"
-      class="fixed bottom-8 right-8 z-[150] w-14 h-14 rounded-full border-2 border-secondary bg-main/80 backdrop-blur-lg
+      class="fixed bottom-8 right-8 z-[150] w-14 h-14 rounded-full border-2 border-secondary bg-main/80 backdrop-blur-lg ${hideCart ? 'hidden' : ''}
              flex items-center justify-center text-xl text-line-bright
              shadow-[0_0_20px_rgba(155,89,247,.3)] hover:shadow-[0_0_40px_rgba(155,89,247,.5)] hover:scale-110
              transition-all duration-300 group">
@@ -100,7 +103,7 @@ export function HomeView() {
     </button>
 
     <!-- CART SIDEBAR -->
-    <div id="cart-overlay" class="fixed inset-0 z-[200] pointer-events-none">
+    <div id="cart-overlay" class="fixed inset-0 z-[200] pointer-events-none ${hideCart ? 'hidden' : ''}">
       <div id="cart-backdrop" class="absolute inset-0 bg-main/0 backdrop-blur-none transition-all duration-500"></div>
       <div id="cart-drawer"
            class="absolute top-0 right-0 h-full w-full max-w-[400px] bg-surface border-l border-border

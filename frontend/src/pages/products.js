@@ -1,4 +1,4 @@
-import { api, getUserFirstName, isAuthenticated, isTokenValid } from '../api/auth.js'
+import { api, getUserFirstName, getUserRole, isAuthenticated, isTokenValid } from '../api/auth.js'
 import { Login } from './login.js';
 import { DashboardView } from './dashboard.js';
 import { showToast } from '../utils/alert.js';
@@ -32,7 +32,7 @@ function applyCart(cartResponse) {
 }
 
 export async function loadCart() {
-    if (!isAuthenticated() || !isTokenValid()) {
+    if (!isAuthenticated() || !isTokenValid() || getUserRole() !== 'CUSTOMER') {
         state.cart = [];
         updateCartBadge();
         return;
@@ -182,6 +182,9 @@ function productsShell() {
 }
 
 export function cartWidget() {
+    // Administrators cannot own a cart, so the customer cart is not rendered for them.
+    if (getUserRole() === 'ADMIN') return '';
+
     return `
     <button id="cart-fab"
       class="fixed bottom-8 right-8 z-[150] w-14 h-14 rounded-full border-2 border-secondary bg-main/80 backdrop-blur-lg
@@ -425,9 +428,11 @@ export function productCard(p) {
                 ? `<div class="absolute top-3 left-3 border border-secondary/40 bg-main/80 px-2 py-0.5 font-space text-[0.55rem] tracking-widest text-line-bright uppercase">Hot</div>`
                 : '';
 
-    const actionHtml = soldOut
-        ? waitlistButtonHtml(p.id || p.productId, 'w-full')
-        : `<button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest
+    const actionHtml = getUserRole() === 'ADMIN'
+        ? ''
+        : soldOut
+            ? waitlistButtonHtml(p.id || p.productId, 'w-full')
+            : `<button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest
                         transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)] active:scale-95">
              + Add
            </button>`;
@@ -479,9 +484,11 @@ function productListRow(p) {
         `<span class="${i < Math.round(rating) ? 'text-secondary' : 'text-border'} text-xs">${s}</span>`
     ).join('');
     const soldOut = Number(p.stockQuantity) === 0;
-    const actionHtml = soldOut
-        ? waitlistButtonHtml(p.id)
-        : `<button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)]">
+    const actionHtml = getUserRole() === 'ADMIN'
+        ? ''
+        : soldOut
+            ? waitlistButtonHtml(p.id)
+            : `<button class="btn-cart px-4 py-2 border border-secondary text-line-bright text-[0.62rem] font-semibold uppercase tracking-widest transition-all hover:bg-secondary/15 hover:shadow-[0_0_20px_rgba(155,89,247,.3)]">
              + Add
            </button>`;
 

@@ -1,0 +1,9 @@
+.git
+.gitignore
+**/node_modules
+backend/target
+frontend/dist
+docs
+*.pdf
+*.docx
+milestone2.txt
