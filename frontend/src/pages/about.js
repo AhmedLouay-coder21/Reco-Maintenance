@@ -1,10 +1,10 @@
-import { Nav, Footer } from "../components/components.js"
+import { Nav, Footer, syncAuthNav, bindMobileNav } from "../components/components.js"
 import { NAV_LINKS, FOOTER_LINKS } from "../data/data.js"
 // Import the photos so Vite emits them into the production build (MR-04).
 import ahmadLouayPhoto from "../assets/Ahmad Louay.jpeg"
 import ahmedNasserPhoto from "../assets/Ahmed Nasser.jpeg"
 import abdelrahmanHanyPhoto from "../assets/Abdelrahman Hany.jpeg"
-import bahaaElDeenPhoto from "../assets/Bahaa El Deen.png"
+import bahaaElDeenPhoto from "../assets/Bahaa El Deen.jpg"
 import yussufHassanPhoto from "../assets/Yussuf Hassan.jpeg"
 
 const ABOUT_STORIES = [
@@ -52,6 +52,8 @@ export function AboutView() {
 
   if (nav) nav.innerHTML = Nav(NAV_LINKS)
   if (footer) footer.innerHTML = Footer(FOOTER_LINKS)
+  syncAuthNav()
+  bindMobileNav()
 
   app.innerHTML = `
     <main class="relative z-10 pt-32">

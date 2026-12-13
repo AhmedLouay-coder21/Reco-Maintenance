@@ -146,7 +146,7 @@ export function GenerateMain()
   const loginBtn = document.getElementById('loginBtn');
   
   // if the user is logged in then remove the login button and put profile button
-  if (loginBtn && isAuthenticated()) 
+  if (loginBtn && isAuthenticated() && isTokenValid()) 
   {
       loginBtn.className = "cart-btn group flex items-center justify-center w-12 h-12 rounded-full border border-line-bright text-line-bright transition-all hover:bg-secondary/10 hover:shadow-[0_0_20px_var(--color-pulse-glow1)]";
       loginBtn.textContent = getUserFirstName()[0].toUpperCase();

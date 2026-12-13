@@ -1,0 +1,29 @@
+Product image credits
+=====================
+
+Photos sourced from Wikimedia Commons and re-encoded for the web.
+
+4k-monitor.jpg — "File:RGB desktop computer setup with keyboard and monitor.jpg" by SankalpSasnur (CC0) https://commons.wikimedia.org/wiki/File:RGB_desktop_computer_setup_with_keyboard_and_monitor.jpg
+air-purifier.jpg — "File:Xiaomi Smart Air Purifier 2S.jpg" by GEEK KAZU (CC BY 2.0) https://commons.wikimedia.org/wiki/File:Xiaomi_Smart_Air_Purifier_2S.jpg
+backpack.jpg — "File:Peak Design Everyday Backpack 30 L.jpg" by Moktarama (CC BY 3.0) https://commons.wikimedia.org/wiki/File:Peak_Design_Everyday_Backpack_30_L.jpg
+bluetooth-speaker.jpg — "File:JBL Flip 3 bluetooth speaker (DSCF2653).jpg" by Trougnouf (CC BY 4.0) https://commons.wikimedia.org/wiki/File:JBL_Flip_3_bluetooth_speaker_(DSCF2653).jpg
+ceramic-mug.jpg — "File:Coffee Mug (Unsplash).jpg" by Ryan Holloway hollowaykryan (CC0) https://commons.wikimedia.org/wiki/File:Coffee_Mug_(Unsplash).jpg
+desk-lamp.jpg — "File:A desk lamp.jpg" by AirbusA330772673 (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:A_desk_lamp.jpg
+desk-microphone.jpg — "File:Rode NT-USB.jpg" by Nicolas Rück (WMDE) (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Rode_NT-USB.jpg
+desk-organizer.jpg — "File:Gather, The minimal, modular organizer. (Unsplash).jpg" by Jeff Sheldon ugmonk (CC0) https://commons.wikimedia.org/wiki/File:Gather,_The_minimal,_modular_organizer._(Unsplash).jpg
+fountain-pen.jpg — "File:TWSBI Eco Füllhalter Orange M mit Kappe.jpg" by August Geyler (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:TWSBI_Eco_F%C3%BCllhalter_Orange_M_mit_Kappe.jpg
+insulated-bottle.jpg — "File:Multiple reusable water bottles.jpg" by Worlds Direction (CC0) https://commons.wikimedia.org/wiki/File:Multiple_reusable_water_bottles.jpg
+laptop-stand.jpg — "File:Laptop stand.jpg" by Solijon Solayev (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Laptop_stand.jpg
+mechanical-keyboard.jpg — "File:Beautiful Mechanical Keyboard.jpg" by Anirban Saha (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Beautiful_Mechanical_Keyboard.jpg
+notebook.jpg — "File:Red Spiral-Bound Notebook.jpg" by Zohasheikh (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Red_Spiral-Bound_Notebook.jpg
+portable-ssd.jpg — "File:Samsung T5 Portable External SSD (Solid State Drive) (43544308485).jpg" by Tony Webster from Minneapolis, Minnesota, United States (CC BY 2.0) https://commons.wikimedia.org/wiki/File:Samsung_T5_Portable_External_SSD_(Solid_State_Drive)_(43544308485).jpg
+power-bank.jpg — "File:Power bank.JPG" by Ilya Plekhanov (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Power_bank.JPG
+smart-humidifier.jpg — "File:Humidifier (51260595296).jpg" by ajay_suresh (CC BY 2.0) https://commons.wikimedia.org/wiki/File:Humidifier_(51260595296).jpg
+studio-headphones.jpg — "File:Headphones on white background.jpg" by Sprinno (CC0) https://commons.wikimedia.org/wiki/File:Headphones_on_white_background.jpg
+study-chair.jpg — "File:Leap-Chair.png" by Steelcase Inc (CC BY 3.0) https://commons.wikimedia.org/wiki/File:Leap-Chair.png
+usb-c-hub.jpg — "File:USB-C Hubb 5 portar.jpg" by Khalid Bencherifa (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:USB-C_Hubb_5_portar.jpg
+wall-clock.jpg — "File:Analog Clock.jpg" by KH Fajla Rabby (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Analog_Clock.jpg
+webcam.jpg — "File:Webcam (Logitech c922).jpg" by Zsinytwiki (CC0) https://commons.wikimedia.org/wiki/File:Webcam_(Logitech_c922).jpg
+wireless-charger.jpg — "File:Wireless Charging Pad.jpg" by Seawhelan (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Wireless_Charging_Pad.jpg
+wireless-earbuds.jpg — "File:ActiveSound wireless earbuds by Hykker (POJM200483).jpg" by Warszawska róg Szerokiej w Tomaszowie Mazowieckim, w województwie łódzkim, PL, EU (Public domain) https://commons.wikimedia.org/wiki/File:ActiveSound_wireless_earbuds_by_Hykker_(POJM200483).jpg
+wireless-mouse.jpg — "File:A wireless computer mouse.jpg" by Pixloom (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:A_wireless_computer_mouse.jpg
