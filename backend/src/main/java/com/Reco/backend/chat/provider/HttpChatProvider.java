@@ -2,11 +2,14 @@ package com.Reco.backend.chat.provider;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -21,6 +24,11 @@ import java.util.Map;
  */
 @Component
 public class HttpChatProvider implements ChatProvider {
+
+    private static final Logger log = LoggerFactory.getLogger(HttpChatProvider.class);
+    private static final String UNAVAILABLE =
+            "The assistant is temporarily unavailable. Please try again in a moment.";
+    private static final int MAX_ATTEMPTS = 2;
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
@@ -61,13 +69,30 @@ public class HttpChatProvider implements ChatProvider {
         body.put("tools", toolDefinitions);
         body.put("tool_choice", "auto");
 
-        Map<String, Object> response = restClient.post()
-                .uri("/chat/completions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .header("Authorization", "Bearer " + apiKey)
-                .body(body)
-                .retrieve()
-                .body(Map.class);
+        // A transient upstream failure (timeout, 5xx, or a non-JSON error body) must
+        // not bubble up as a raw converter error. Retry once, then degrade cleanly.
+        Map<String, Object> response = null;
+        RestClientException lastError = null;
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                response = restClient.post()
+                        .uri("/chat/completions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Accept", MediaType.APPLICATION_JSON_VALUE)
+                        .header("Authorization", "Bearer " + apiKey)
+                        .body(body)
+                        .retrieve()
+                        .body(Map.class);
+                lastError = null;
+                break;
+            } catch (RestClientException e) {
+                lastError = e;
+                log.warn("Chat provider attempt {}/{} failed: {}", attempt, MAX_ATTEMPTS, e.getMessage());
+            }
+        }
+        if (lastError != null) {
+            return ProviderReply.text(UNAVAILABLE);
+        }
 
         if (response == null || response.get("choices") == null) {
             return ProviderReply.text("I could not get an answer right now. Please try again.");

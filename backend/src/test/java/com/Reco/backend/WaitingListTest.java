@@ -75,7 +75,7 @@ class WaitingListTest {
     @Test
     void guestCannotJoin() throws Exception {
         mockMvc.perform(post("/api/v1/waitlist/products/{productId}", product.getId()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         assertThat(waitingListRepository.countByProduct(product)).isZero();
     }
 
@@ -137,7 +137,7 @@ class WaitingListTest {
         joinAs(bob, product);
 
         mockMvc.perform(get("/api/v1/waitlist/products/{productId}/count", product.getId()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/api/v1/waitlist/products/{productId}/count", product.getId())
                         .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
