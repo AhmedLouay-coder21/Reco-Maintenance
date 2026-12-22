@@ -21,6 +21,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findByUserAndStatus(User userQuery, OrderStatus status);
 
+    Optional<Order> findFirstByUserAndStatusOrderByCreatedAtDescIdDesc(User user, OrderStatus status);
+
     List<Order> findByStatusAndCreatedAtBefore(OrderStatus status, Instant before);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

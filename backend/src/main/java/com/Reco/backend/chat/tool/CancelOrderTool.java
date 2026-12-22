@@ -1,14 +1,13 @@
 package com.Reco.backend.chat.tool;
 
-import com.Reco.backend.dto.response.OrderResponse;
 import com.Reco.backend.model.OrderStatus;
 import com.Reco.backend.exception.ResourceNotFoundException;
 import com.Reco.backend.model.User;
+import com.Reco.backend.repository.OrderRepository;
 import com.Reco.backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Map;
 
 @Component
@@ -16,6 +15,7 @@ import java.util.Map;
 public class CancelOrderTool implements ChatTool {
 
     private final OrderService orderService;
+    private final OrderRepository orderRepository;
 
     @Override
     public String name() {
@@ -42,11 +42,10 @@ public class CancelOrderTool implements ChatTool {
     public ToolResult execute(Map<String, Object> args, User user) {
         Long orderId = ToolArgs.id(args, "orderId");
         if (orderId == null) {
-            List<OrderResponse> pending = orderService.getOrdersByUser(OrderStatus.PENDING);
-            if (pending.isEmpty()) {
-                throw new ResourceNotFoundException("You have no pending order to cancel.");
-            }
-            orderId = pending.get(0).getId();
+            orderId = orderRepository
+                    .findFirstByUserAndStatusOrderByCreatedAtDescIdDesc(user, OrderStatus.PENDING)
+                    .orElseThrow(() -> new ResourceNotFoundException("You have no pending order to cancel."))
+                    .getId();
         }
         orderService.cancelOrder(orderId);
         return ToolResult.write(

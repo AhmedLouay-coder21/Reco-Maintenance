@@ -150,7 +150,9 @@ public class ChatActionService {
             case "add_to_cart" -> "Add " + ToolArgs.quantity(args) + " × " + productName(args) + " to your cart";
             case "remove_from_cart" -> "Remove " + productName(args) + " from your cart";
             case "create_order" -> "Place a pending order from your cart";
-            case "cancel_order" -> "Cancel your pending order and return its stock";
+            case "cancel_order" -> ToolArgs.id(args, "orderId") == null
+                    ? "Cancel your newest pending order and return its stock"
+                    : "Cancel order #" + ToolArgs.id(args, "orderId") + " and return its stock";
             case "join_waitlist" -> "Join the waiting list for " + productName(args);
             default -> "Run " + tool;
         };
